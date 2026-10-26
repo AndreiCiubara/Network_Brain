@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { setCadenceAction } from "@/app/actions";
+import { setCadenceAction, setWhatsAppAction } from "@/app/actions";
 import { TIERS } from "@/lib/constants";
 import { PROMOTION_READY_SCORE, TIER_WEIGHT } from "@/lib/health";
 import { DEFAULT_CADENCE, INTERACTION_POINTS, type Cadence } from "@/lib/scoring";
@@ -72,12 +72,14 @@ export function SettingsForm() {
           </form>
         </Card>
 
+        <WhatsAppSettingsCard />
+
         <Card title="How the numbers work">
           <ul className="space-y-1.5 px-2 text-xs text-muted">
             <li>
               <span className="text-foreground">Strength</span> (0–100): each interaction adds{" "}
               {Object.entries(INTERACTION_POINTS)
-                .map(([k, v]) => `${k.replace("_", " ")} ${v}`)
+                .map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`)
                 .join(", ")}{" "}
               points, halving every cadence period.
             </li>
@@ -99,4 +101,51 @@ export function SettingsForm() {
 
 function toDraft(c: Cadence): Record<string, string> {
   return Object.fromEntries(TIERS.map((t) => [t, String(c[t])]));
+}
+
+function WhatsAppSettingsCard() {
+  const { whatsapp } = useApp();
+  const [countryCode, setCountryCode] = React.useState(whatsapp.countryCode);
+  const [template, setTemplate] = React.useState(whatsapp.template);
+  const [saved, setSaved] = React.useState(false);
+  React.useEffect(() => {
+    setCountryCode(whatsapp.countryCode);
+    setTemplate(whatsapp.template);
+  }, [whatsapp]);
+  const valid = /^\d{1,4}$/.test(countryCode);
+  return (
+    <Card title="WhatsApp">
+      <form
+        className="space-y-3 px-2 text-sm"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!valid) return;
+          await setWhatsAppAction({ countryCode, template });
+          setSaved(true);
+        }}
+      >
+        <label className="flex items-center gap-3">
+          <span className="w-40">Default country code</span>
+          <span className="text-muted">+</span>
+          <Input value={countryCode} onChange={(e) => (setCountryCode(e.target.value), setSaved(false))} className="w-20" />
+          <span className="text-xs text-muted">for numbers saved without one</span>
+        </label>
+        <label className="flex items-center gap-3">
+          <span className="w-40">Ping message</span>
+          <Input value={template} onChange={(e) => (setTemplate(e.target.value), setSaved(false))} className="flex-1" />
+        </label>
+        <p className="text-xs text-muted">
+          <code>{"{name}"}</code> becomes the person's first name. The Ping button opens WhatsApp with this text; nothing is sent until
+          you press send there.
+        </p>
+        <div className="flex items-center gap-2">
+          <Button type="submit" disabled={!valid}>
+            Save
+          </Button>
+          {saved && <span className="text-xs text-emerald-400">Saved.</span>}
+          {!valid && <span className="text-xs text-red-400">Digits only, e.g. 39.</span>}
+        </div>
+      </form>
+    </Card>
+  );
 }

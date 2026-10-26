@@ -79,3 +79,11 @@ describe("importPeople", () => {
     expect(importPeople(openDb(":memory:"), rows).created).toBe(rows.length);
   });
 });
+
+describe("aliasesFrom", () => {
+  it("reads the original label back out of the description", async () => {
+    const { aliasesFrom } = await import("./people");
+    expect(aliasesFrom("cousin\n\nImported as: Alex varu")).toEqual(["Alex varu"]);
+    expect(aliasesFrom(null)).toEqual([]);
+  });
+});

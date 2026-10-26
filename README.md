@@ -11,6 +11,7 @@ cp seed/people.example.csv seed/people.csv   # then fill in your people
 npm run db:migrate                  # creates data/network.db
 npm run db:seed                     # imports seed/people.csv (safe to re-run; skips existing names)
 npm run dev                         # http://localhost:3000
+# optional: cp .env.example .env.local and add keys for Google / Claude
 ```
 
 `data/` and `seed/people.csv` are gitignored. Set `DB_PATH=/some/file.db` to point at a different database (handy for experiments).
@@ -51,6 +52,31 @@ npm run dev                         # http://localhost:3000
 | `/graph` → Intros | "X and Y should meet": unlinked pairs sharing interests or circles, with reasons. Mark them as already knowing each other, or dismiss. |
 
 **How it's computed** (`lib/graph.ts`, unit-tested): betweenness via Brandes' algorithm; clusters via greedy modularity merging; cut vertices via Tarjan. Intro score = 3 per shared interest + 2/log₂(circle size + 1) per shared circle + 1 per mutual connection, max 3 suggestions per person.
+
+## Phase 4 features
+
+Local (nothing leaves your machine):
+
+| Where | What |
+| --- | --- |
+| Side panel → **Ping on WhatsApp** | Opens `wa.me` with your message template (Settings → WhatsApp: default country code, `{name}` template). Also on dashboard rows and event guests ("Invite"). |
+| Side panel → Contact | Handles are clickable: Instagram, LinkedIn, email, phone, Telegram, WhatsApp. New Company / Position fields. |
+| `/import` → WhatsApp | Upload an exported chat (`.txt`, or the iPhone `.zip`). Map senders to people (auto-matched, incl. by phone number and your original contact labels); one `message` interaction per day of contact. **No message text is stored.** Re-importing is safe. |
+| `/import` → LinkedIn | Upload `Connections.csv`. Fuzzy-matches to people for you to confirm; fills LinkedIn URL, email, company, position. Nobody is created unless you choose "Create new person". |
+| `/events` | Plan an activity, get suggested invitees (mix of circles, people who know your guests, overdue people), track Shortlist → Invited → Going / Declined, "Mark done" logs an `event` interaction for everyone who went. |
+
+Opt-in (only after you add credentials to `.env.local`; copy `.env.example`):
+
+| Feature | Sends | To |
+| --- | --- | --- |
+| Google Calendar sync (`/import` → Google) | Reads your past events; matches attendees' emails and names in titles. Matches wait in a **confirmation queue**; nothing is logged automatically. | Google |
+| Schedule 1:1 (side panel) | Creates "1:1 with {name}" on your calendar; emails an invite only if you tick it. | Google |
+| Google Contacts (`/import` → Google) | Reads names/phones/emails; you confirm matches before handles are added. | Google |
+| Draft check-in (side panel) | First name, tier, days since contact, your last 3 notes, interests. | Anthropic (Claude) |
+| From a note (log form, `L`) | Only the note text and today's date. Names are matched locally. You review before saving. | Anthropic (Claude) |
+| Ask Claude (`/events`) | The activity plus anonymous candidates (`p1`, `p2`… with tier, circles, interests). **No names.** | Anthropic (Claude) |
+
+Claude calls use `claude-opus-5-5` with structured outputs, low effort, and server-side refusal fallback. Google tokens are stored in the local database (`data/`, gitignored); Import → Google → Disconnect deletes and revokes them.
 
 ## Notes on the spec
 

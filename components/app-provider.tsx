@@ -6,6 +6,8 @@ import type { Tier } from "@/lib/constants";
 import type { Circle } from "@/lib/db/schema";
 import type { PersonSummary } from "@/lib/people";
 import type { Cadence } from "@/lib/scoring";
+import type { Integrations } from "@/lib/integrations";
+import type { WhatsAppSettings } from "@/lib/settings";
 import { isTyping } from "@/lib/utils";
 import { PersonPanel } from "./person-panel";
 import { QuickAdd, type QuickAddMode } from "./quick-add";
@@ -16,6 +18,8 @@ interface AppContextValue {
   peopleById: Map<number, PersonSummary>;
   circles: Circle[];
   cadence: Cadence;
+  whatsapp: WhatsAppSettings;
+  integrations: Integrations;
   openPerson: (id: number) => void;
   openQuickAdd: (mode?: QuickAddMode, participantIds?: number[]) => void;
   /** Asks for an optional reason, then changes the tier. Resolves false if cancelled. */
@@ -37,11 +41,15 @@ export function AppProvider({
   people,
   circles,
   cadence,
+  whatsapp,
+  integrations,
   children,
 }: {
   people: PersonSummary[];
   circles: Circle[];
   cadence: Cadence;
+  whatsapp: WhatsAppSettings;
+  integrations: Integrations;
   children: React.ReactNode;
 }) {
   const [panelId, setPanelId] = React.useState<number | null>(null);
@@ -93,6 +101,8 @@ export function AppProvider({
     peopleById,
     circles,
     cadence,
+    whatsapp,
+    integrations,
     openPerson: setPanelId,
     openQuickAdd,
     requestTierChange,
