@@ -167,3 +167,25 @@ export type Person = typeof person.$inferSelect;
 export type Circle = typeof circle.$inferSelect;
 export type ContactHandle = typeof contactHandle.$inferSelect;
 export type Interaction = typeof interaction.$inferSelect;
+
+/** Key/value app settings, e.g. `cadence` → { "1": 14, "2": 30, "3": 90, "4": 60 }. */
+export const setting = sqliteTable("setting", {
+  key: text("key").primaryKey(),
+  value: text("value", { mode: "json" }).notNull(),
+});
+
+/** One row per completed weekly review. */
+export const weeklyReview = sqliteTable(
+  "weekly_review",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    completedAt: text("completed_at").notNull().$defaultFn(now),
+    week: text("week").notNull(), // ISO week, e.g. 2026-W44
+    pingIds: text("ping_ids", { mode: "json" }).$type<number[]>().notNull().default(sql`'[]'`),
+    oneOnOneId: integer("one_on_one_id").references(() => person.id, { onDelete: "set null" }),
+    note: text("note"),
+  },
+  (t) => [index("weekly_review_week_idx").on(t.week)],
+);
+
+export type WeeklyReview = typeof weeklyReview.$inferSelect;

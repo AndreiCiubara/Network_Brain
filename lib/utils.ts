@@ -32,8 +32,12 @@ export function formatLastContact(date: string | null): string {
   return date;
 }
 
+const NON_TEXT_INPUTS = new Set(["checkbox", "radio", "button", "submit", "reset", "range", "color"]);
+
 /** True when a keyboard event target is a text field, so global shortcuts should stay out of the way. */
 export function isTyping(e: KeyboardEvent): boolean {
   const t = e.target as HTMLElement | null;
-  return !!t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
+  if (!t) return false;
+  if (t instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(t.type);
+  return t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT";
 }

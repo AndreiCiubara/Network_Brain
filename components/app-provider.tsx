@@ -5,6 +5,8 @@ import { setTierAction } from "@/app/actions";
 import type { Tier } from "@/lib/constants";
 import type { Circle } from "@/lib/db/schema";
 import type { PersonSummary } from "@/lib/people";
+import type { Cadence } from "@/lib/scoring";
+import { isTyping } from "@/lib/utils";
 import { PersonPanel } from "./person-panel";
 import { QuickAdd, type QuickAddMode } from "./quick-add";
 import { TierReasonDialog, type TierChangeRequest } from "./tier-reason-dialog";
@@ -13,6 +15,7 @@ interface AppContextValue {
   people: PersonSummary[];
   peopleById: Map<number, PersonSummary>;
   circles: Circle[];
+  cadence: Cadence;
   openPerson: (id: number) => void;
   openQuickAdd: (mode?: QuickAddMode, participantIds?: number[]) => void;
   /** Asks for an optional reason, then changes the tier. Resolves false if cancelled. */
@@ -33,10 +36,12 @@ export function useApp() {
 export function AppProvider({
   people,
   circles,
+  cadence,
   children,
 }: {
   people: PersonSummary[];
   circles: Circle[];
+  cadence: Cadence;
   children: React.ReactNode;
 }) {
   const [panelId, setPanelId] = React.useState<number | null>(null);
@@ -68,6 +73,15 @@ export function AppProvider({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setQuickAdd((q) => (q ? null : { mode: "root", participantIds: [] }));
+      } else if (
+        e.key.toLowerCase() === "l" &&
+        !e.metaKey && !e.ctrlKey && !e.altKey &&
+        !isTyping(e) &&
+        !document.querySelector("[role=dialog]")
+      ) {
+        // L = log an interaction from any page.
+        e.preventDefault();
+        setQuickAdd({ mode: "log", participantIds: [] });
       }
     };
     window.addEventListener("keydown", onKey);
@@ -78,6 +92,7 @@ export function AppProvider({
     people,
     peopleById,
     circles,
+    cadence,
     openPerson: setPanelId,
     openQuickAdd,
     requestTierChange,

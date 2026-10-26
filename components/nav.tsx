@@ -7,11 +7,14 @@ import { useApp } from "./app-provider";
 
 const LINKS = [
   { href: "/", label: "Brain" },
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/review", label: "Review" },
   { href: "/triage", label: "Triage" },
   { href: "/people", label: "People" },
+  { href: "/settings", label: "Settings" },
 ];
 
-export function Nav() {
+export function Nav({ reviewDue }: { reviewDue: boolean }) {
   const pathname = usePathname();
   const { people, openQuickAdd } = useApp();
   const untriaged = people.filter((p) => p.tier == null).length;
@@ -29,14 +32,23 @@ export function Nav() {
           )}
         >
           {l.label}
+          {l.href === "/review" && reviewDue && (
+            <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-amber-400 align-middle" title="This week's review isn't done yet" />
+          )}
           {l.href === "/triage" && untriaged > 0 && (
             <span className="ml-1.5 rounded-full bg-accent/20 px-1.5 text-xs text-accent">{untriaged}</span>
           )}
         </Link>
       ))}
       <button
-        onClick={() => openQuickAdd()}
+        onClick={() => openQuickAdd("log")}
         className="ml-auto flex items-center gap-2 rounded-md border border-border px-3 py-1 text-sm text-muted hover:text-foreground"
+      >
+        Log <kbd>L</kbd>
+      </button>
+      <button
+        onClick={() => openQuickAdd()}
+        className="flex items-center gap-2 rounded-md border border-border px-3 py-1 text-sm text-muted hover:text-foreground"
       >
         Add / log <kbd>⌘K</kbd>
       </button>

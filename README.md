@@ -25,6 +25,21 @@ npm run dev                         # http://localhost:3000
 | `⌘K` / `Ctrl+K` | Type a name + Enter to add a person, or pick "Log interaction…" (Enter adds participants, `⌘Enter` saves). |
 | Side panel | Inline editing (saves on blur), tier history, handles (★ = primary), circles, recent interactions. |
 
+## Phase 2 features
+
+| Where | What |
+| --- | --- |
+| `L` (any page) | Log an interaction: pick people, kind, date (defaults to today), note. `⌘Enter` saves. |
+| `/dashboard` | At risk, overdue, "ping this week" (top 3), this week's plan from your last review, birthdays in the next 14 days, promotion candidates with progress bars. Hover a row for one-click **✓ Messaged** or **Log…**. |
+| `/review` | Weekly review in 5 steps: at-risk triage → pick 3 pings → pick a 1:1 → promotion candidates → wrap up. `N`/`→` next, `B`/`←` back. Completions build a weekly streak. |
+| `/settings` | Cadence targets per tier (also the score half-life). Changes recalculate everything immediately. |
+| Side panel | Timeline of interactions and tier changes, with long gaps called out. |
+
+**Formulas** (in `lib/health.ts`, unit-tested):
+- Ping priority = (days since contact ÷ cadence) × tier weight (T1 4, T2 3, T3 1, T4 2). Never contacted counts as 2× overdue.
+- Promotion progress = strength ÷ the score needed for the next tier (T1 60, T2 40). Tier 4 aims for T2.
+- Streak = consecutive ISO weeks with a completed review; the current week doesn't break it until it's over.
+
 ## Notes on the spec
 
 - Every tier change writes `tier_change_log`. Triage undo deletes the row it created, so mis-keys don't pollute metrics.

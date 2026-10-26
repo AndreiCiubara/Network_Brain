@@ -6,8 +6,8 @@ import {
   addHandleAction,
   archivePersonAction,
   deleteHandleAction,
-  deleteInteractionAction,
   getPersonDetailAction,
+  logInteractionAction,
   removeCircleAction,
   setPrimaryHandleAction,
   updateHandleAction,
@@ -15,8 +15,9 @@ import {
 } from "@/app/actions";
 import { GENDERS, HANDLE_KINDS, TIERS, type Tier } from "@/lib/constants";
 import type { PersonDetail } from "@/lib/people";
-import { cn, formatLastContact, isTyping, tierLabel } from "@/lib/utils";
+import { cn, formatLastContact, isTyping, tierLabel, todayIso } from "@/lib/utils";
 import { useApp } from "./app-provider";
+import { PersonTimeline } from "./person-timeline";
 import { CircleBadge, StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input, Select, Textarea, inputClass } from "./ui/input";
@@ -112,6 +113,27 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
         </div>
       </Section>
 
+      <Section
+        title="Timeline"
+        action={
+          <div className="flex gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              title="Log a message today"
+              onClick={() => logInteractionAction({ date: todayIso(), kind: "message", personIds: [p.id] })}
+            >
+              ✓ Messaged today
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => openQuickAdd("log", [p.id])}>
+              + Log
+            </Button>
+          </div>
+        }
+      >
+        <PersonTimeline detail={detail} />
+      </Section>
+
       <Section title="Details">
         <div className="grid grid-cols-[96px_1fr] items-center gap-x-3 gap-y-2 text-sm">
           <Label>Full name</Label>
@@ -180,51 +202,6 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
       <Section title="Contact">
         <Handles detail={detail} />
       </Section>
-
-      <Section
-        title="Interactions"
-        action={
-          <Button size="sm" variant="secondary" onClick={() => openQuickAdd("log", [p.id])}>
-            + Log
-          </Button>
-        }
-      >
-        {detail.interactions.length === 0 ? (
-          <p className="text-sm text-muted">None yet.</p>
-        ) : (
-          <ul className="space-y-2">
-            {detail.interactions.slice(0, 20).map((i) => (
-              <li key={i.id} className="group rounded-md bg-surface-2 px-3 py-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="text-muted">{i.date}</span>
-                  <span>{i.kind.replace("_", " ")}</span>
-                  {i.with.length > 0 && <span className="truncate text-muted">with {i.with.join(", ")}</span>}
-                  <button
-                    onClick={() => confirm("Delete this interaction for everyone in it?") && deleteInteractionAction(i.id)}
-                    className="ml-auto text-xs text-muted opacity-0 hover:text-red-400 group-hover:opacity-100"
-                  >
-                    delete
-                  </button>
-                </div>
-                {i.note && <p className="mt-1 whitespace-pre-wrap text-muted">{i.note}</p>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-
-      {detail.tierLog.length > 0 && (
-        <Section title="Tier history">
-          <ul className="space-y-1 text-xs text-muted">
-            {detail.tierLog.map((l, idx) => (
-              <li key={idx}>
-                {l.changedAt.slice(0, 10)} · {tierLabel(l.fromTier)} → {tierLabel(l.toTier)}
-                {l.reason && <> · {l.reason}</>}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
 
       <div className="border-t border-border pt-4">
         <Button
