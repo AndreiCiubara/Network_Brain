@@ -16,6 +16,7 @@ import {
   type Tier,
 } from "./db/schema";
 import { lastContact, status, strengthScore, type Cadence, type Status } from "./scoring";
+import { relationshipsFor, type PersonRelationship } from "./relationships";
 import { getCadence } from "./settings";
 
 export { CIRCLE_PALETTE, NO_CIRCLE_COLOR } from "./constants";
@@ -38,6 +39,7 @@ export interface PersonSummary {
   isPromotionCandidate: boolean;
   description: string | null;
   birthday: string | null;
+  interests: string[];
   circles: CircleRef[]; // primary (oldest circle) first
   score: number;
   status: Status;
@@ -51,6 +53,7 @@ export interface PersonDetail {
   circles: CircleRef[];
   handles: ContactHandle[];
   interactions: { id: number; date: string; kind: InteractionKind; note: string | null; with: string[] }[];
+  relationships: PersonRelationship[];
   tierLog: { fromTier: Tier | null; toTier: Tier | null; changedAt: string; reason: string | null }[];
   score: number;
   status: Status;
@@ -158,6 +161,7 @@ export function listPeople(db: DB, today: Date = new Date(), cadence: Cadence = 
       isPromotionCandidate: p.isPromotionCandidate,
       description: p.description,
       birthday: p.birthday,
+      interests: p.interests,
       circles: circles.get(p.id) ?? [],
       score: strengthScore(mine, p.tier, today, cadence),
       status: status(last, p.tier, today, cadence),
@@ -222,6 +226,7 @@ export function getPersonDetail(
       ...i,
       with: others.filter((o) => o.interactionId === i.id).map((o) => o.name),
     })),
+    relationships: relationshipsFor(db, id),
     tierLog,
     score: strengthScore(ints, p.tier, today, cadence),
     status: status(last, p.tier, today, cadence),

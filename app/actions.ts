@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { GENDERS, HANDLE_KINDS, INTERACTION_KINDS } from "@/lib/db/schema";
+import { GENDERS, HANDLE_KINDS, INTERACTION_KINDS, RELATIONSHIP_KINDS } from "@/lib/db/schema";
 import * as people from "@/lib/people";
+import * as relationships from "@/lib/relationships";
 import { completeReview } from "@/lib/review";
 import { cadenceSchema, setCadence } from "@/lib/settings";
 
@@ -136,5 +137,42 @@ const reviewSchema = z.object({
 
 export async function completeReviewAction(input: z.input<typeof reviewSchema>) {
   completeReview(getDb(), reviewSchema.parse(input));
+  refresh();
+}
+
+const relKind = z.enum(RELATIONSHIP_KINDS);
+
+export async function connectAction(personId: number, otherIds: number[], kind: string = "friends") {
+  relationships.connect(getDb(), id.parse(personId), z.array(id).min(1).max(200).parse(otherIds), relKind.parse(kind));
+  refresh();
+}
+
+export async function connectGroupAction(personIds: number[], kind: string = "friends") {
+  const created = relationships.connectGroup(
+    getDb(),
+    z.array(id).min(2).max(relationships.MAX_GROUP_SIZE).parse(personIds),
+    relKind.parse(kind),
+  );
+  refresh();
+  return created;
+}
+
+const relPatch = z
+  .object({ kind: relKind, strength: z.number().int().min(1).max(3), note: optText })
+  .partial()
+  .strict();
+
+export async function updateRelationshipAction(relationshipId: number, patch: z.input<typeof relPatch>) {
+  relationships.updateRelationship(getDb(), id.parse(relationshipId), relPatch.parse(patch));
+  refresh();
+}
+
+export async function deleteRelationshipAction(relationshipId: number) {
+  relationships.deleteRelationship(getDb(), id.parse(relationshipId));
+  refresh();
+}
+
+export async function dismissIntroAction(a: number, b: number) {
+  relationships.dismissIntro(getDb(), id.parse(a), id.parse(b));
   refresh();
 }

@@ -17,6 +17,7 @@ import { GENDERS, HANDLE_KINDS, TIERS, type Tier } from "@/lib/constants";
 import type { PersonDetail } from "@/lib/people";
 import { cn, formatLastContact, isTyping, tierLabel, todayIso } from "@/lib/utils";
 import { useApp } from "./app-provider";
+import { KnowsEditor } from "./knows-editor";
 import { PersonTimeline } from "./person-timeline";
 import { CircleBadge, StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -132,6 +133,10 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
         }
       >
         <PersonTimeline detail={detail} />
+      </Section>
+
+      <Section title={`Knows (${detail.relationships.length})`}>
+        <KnowsEditor detail={detail} />
       </Section>
 
       <Section title="Details">

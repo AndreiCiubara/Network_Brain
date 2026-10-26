@@ -8,7 +8,7 @@ import type { WeeklyReview as Review } from "@/lib/db/schema";
 import { isoWeek, pingPriority, pingSuggestions, promotionProgress, reviewStreak } from "@/lib/health";
 import type { PersonSummary } from "@/lib/people";
 import { daysBetween } from "@/lib/scoring";
-import { cn, formatLastContact, isTyping, tierLabel, todayIso } from "@/lib/utils";
+import { cn, formatLastContact, isTyping, searchPeople, tierLabel, todayIso } from "@/lib/utils";
 import { useApp } from "./app-provider";
 import { Card, Empty, PersonRow } from "./person-row";
 import { Button } from "./ui/button";
@@ -412,11 +412,7 @@ function History({ reviews, peopleById }: { reviews: Review[]; peopleById: Map<n
 function useSearch(query: string, include: (p: PersonSummary) => boolean) {
   const { people } = useApp();
   return React.useMemo(() => {
-    const s = query.trim().toLowerCase();
-    if (!s) return [];
-    return people
-      .filter((p) => include(p) && `${p.displayName} ${p.fullName ?? ""} ${p.nickname ?? ""}`.toLowerCase().includes(s))
-      .slice(0, 10);
+    return searchPeople(people.filter(include), query, 10);
     // `include` is an inline predicate; recompute on query/people changes only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [people, query]);

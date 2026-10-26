@@ -94,6 +94,9 @@ export const relationship = sqliteTable(
   (t) => [
     check("relationship_strength_check", sql`${t.strength} BETWEEN 1 AND 3`),
     check("relationship_distinct_check", sql`${t.personAId} <> ${t.personBId}`),
+    // Pairs are stored with person_a_id < person_b_id (see lib/relationships.ts), so this keeps one edge per pair.
+    uniqueIndex("relationship_pair_unique").on(t.personAId, t.personBId),
+    index("relationship_person_b_idx").on(t.personBId),
   ],
 );
 
@@ -189,3 +192,20 @@ export const weeklyReview = sqliteTable(
 );
 
 export type WeeklyReview = typeof weeklyReview.$inferSelect;
+
+/** Intro suggestions I've dismissed ("X and Y should meet"), stored as an ordered pair (a < b). */
+export const introDismissal = sqliteTable(
+  "intro_dismissal",
+  {
+    personAId: integer("person_a_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    personBId: integer("person_b_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    dismissedAt: text("dismissed_at").notNull().$defaultFn(now),
+  },
+  (t) => [primaryKey({ columns: [t.personAId, t.personBId] })],
+);
+
+export type Relationship = typeof relationship.$inferSelect;

@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { bulkCircleAction } from "@/app/actions";
+import { bulkCircleAction, connectGroupAction } from "@/app/actions";
+import { MAX_GROUP_SIZE } from "@/lib/constants";
 import type { PersonSummary } from "@/lib/people";
 import type { Status } from "@/lib/scoring";
 import { cn, formatLastContact, isTyping, tierLabel } from "@/lib/utils";
@@ -32,6 +33,8 @@ export function PeopleTable() {
   const [sort, setSort] = React.useState<{ key: SortKey; dir: 1 | -1 }>({ key: "name", dir: 1 });
   const [selected, setSelected] = React.useState<Set<number>>(new Set());
   const [bulkCircle, setBulkCircle] = React.useState("");
+  const [notice, setNotice] = React.useState<string | null>(null);
+  React.useEffect(() => setNotice(null), [selected]);
   const searchRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -147,6 +150,25 @@ export function PeopleTable() {
           <Button type="button" size="sm" variant="secondary" onClick={() => bulk("remove")}>
             Remove from circle
           </Button>
+          <span className="mx-1 h-5 w-px bg-border" />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={visibleSelected.length < 2 || visibleSelected.length > MAX_GROUP_SIZE}
+            title={
+              visibleSelected.length > MAX_GROUP_SIZE
+                ? `Select at most ${MAX_GROUP_SIZE}`
+                : "Link every selected person to every other one"
+            }
+            onClick={async () => {
+              const n = await connectGroupAction(visibleSelected, "friends");
+              setNotice(`${n} new link${n === 1 ? "" : "s"}`);
+            }}
+          >
+            They all know each other
+          </Button>
+          {notice && <span className="text-xs text-emerald-400">{notice}</span>}
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
             Clear
           </Button>
