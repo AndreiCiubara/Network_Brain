@@ -13,11 +13,16 @@ import {
   updateHandleAction,
   updatePersonAction,
 } from "@/app/actions";
-import { GENDERS, HANDLE_KINDS, TIERS, type Tier } from "@/lib/constants";
+import { CalendarPlus, ExternalLink } from "lucide-react";
+import { GENDERS, HANDLE_KINDS, TIERS, type HandleKind, type Tier } from "@/lib/constants";
+import { handleUrl } from "@/lib/handles";
 import type { PersonDetail } from "@/lib/people";
 import { cn, formatLastContact, isTyping, tierLabel, todayIso } from "@/lib/utils";
 import { useApp } from "./app-provider";
+import { CheckInDialog } from "./checkin-dialog";
 import { KnowsEditor } from "./knows-editor";
+import { PingButton } from "./ping-button";
+import { ScheduleDialog } from "./schedule-dialog";
 import { PersonTimeline } from "./person-timeline";
 import { CircleBadge, StatusBadge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -62,8 +67,10 @@ export function PersonPanel({ personId, onClose }: { personId: number | null; on
 }
 
 function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => void }) {
-  const { circles, requestTierChange, openQuickAdd } = useApp();
+  const { circles, requestTierChange, openQuickAdd, peopleById, integrations } = useApp();
+  const [scheduling, setScheduling] = React.useState(false);
   const p = detail.person;
+  const summary = peopleById.get(p.id);
   const save = (patch: Patch) => updatePersonAction(p.id, patch);
 
   return (
@@ -84,6 +91,21 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
         <span>Strength {Math.round(detail.score)}</span>
         <span>Last contact {formatLastContact(detail.lastContact)}</span>
       </div>
+
+      {summary && (
+        <div className="flex flex-wrap items-center gap-2">
+          <PingButton person={summary} label="Ping on WhatsApp" className="border border-border px-2 py-1" />
+          {integrations.claude && <CheckInDialog person={summary} />}
+          {integrations.google === "connected" && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setScheduling(true)}>
+                <CalendarPlus className="h-3.5 w-3.5" /> Schedule 1:1
+              </Button>
+              <ScheduleDialog person={summary} open={scheduling} onOpenChange={setScheduling} />
+            </>
+          )}
+        </div>
+      )}
 
       <Section title="Tier">
         <div className="flex gap-1">
@@ -168,6 +190,10 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
           />
           <Label>City</Label>
           <EditableText value={p.city} onSave={(v) => save({ city: v })} />
+          <Label>Company</Label>
+          <EditableText value={p.company} onSave={(v) => save({ company: v })} />
+          <Label>Position</Label>
+          <EditableText value={p.position} onSave={(v) => save({ position: v })} />
           <Label>How met</Label>
           <EditableText value={p.howMet} onSave={(v) => save({ howMet: v })} />
           <Label>Interests</Label>
@@ -225,6 +251,17 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
   );
 }
 
+function HandleLink({ kind, value }: { kind: HandleKind; value: string }) {
+  const { whatsapp } = useApp();
+  const url = handleUrl(kind, value, whatsapp.countryCode);
+  if (!url) return <span className="w-4" />;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" title={`Open ${kind}`} className="text-muted hover:text-accent">
+      <ExternalLink className="h-3.5 w-3.5" />
+    </a>
+  );
+}
+
 function Handles({ detail }: { detail: PersonDetail }) {
   const [kind, setKind] = React.useState<string>("phone");
   const [value, setValue] = React.useState("");
@@ -242,6 +279,7 @@ function Handles({ detail }: { detail: PersonDetail }) {
             ))}
           </Select>
           <EditableText value={h.value} onSave={(v) => v && updateHandleAction(h.id, { value: v })} />
+          <HandleLink kind={h.kind} value={h.value} />
           <button
             title={h.isPrimary ? "Primary" : "Make primary"}
             onClick={() => setPrimaryHandleAction(h.id)}

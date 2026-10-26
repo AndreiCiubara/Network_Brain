@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 export * from "../constants";
-import { EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INTERACTION_SOURCES, INVITEE_STATUSES, RELATIONSHIP_KINDS, type Tier } from "../constants";
+import { CANDIDATE_STATUSES, EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INTERACTION_SOURCES, INVITEE_STATUSES, RELATIONSHIP_KINDS, type Tier } from "../constants";
 
 const now = () => new Date().toISOString();
 
@@ -26,6 +26,8 @@ export const person = sqliteTable(
     birthday: text("birthday"), // YYYY-MM-DD
     city: text("city"),
     howMet: text("how_met"),
+    company: text("company"),
+    position: text("position"),
     description: text("description"),
     interests: text("interests", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     isFamily: integer("is_family", { mode: "boolean" }).notNull().default(false),
@@ -209,3 +211,23 @@ export const introDismissal = sqliteTable(
 );
 
 export type Relationship = typeof relationship.$inferSelect;
+
+/**
+ * Calendar events that look like they involve people, waiting for confirmation.
+ * Never turned into interactions automatically.
+ */
+export const calendarCandidate = sqliteTable(
+  "calendar_candidate",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    googleEventId: text("google_event_id").notNull(),
+    date: text("date").notNull(), // YYYY-MM-DD
+    title: text("title").notNull(),
+    personIds: text("person_ids", { mode: "json" }).$type<number[]>().notNull(),
+    status: text("status", { enum: CANDIDATE_STATUSES }).notNull().default("pending"),
+    createdAt: text("created_at").notNull().$defaultFn(now),
+  },
+  (t) => [uniqueIndex("calendar_candidate_event_unique").on(t.googleEventId)],
+);
+
+export type CalendarCandidate = typeof calendarCandidate.$inferSelect;

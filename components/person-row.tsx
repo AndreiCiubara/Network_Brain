@@ -6,6 +6,7 @@ import { NO_CIRCLE_COLOR } from "@/lib/constants";
 import type { PersonSummary } from "@/lib/people";
 import { cn, formatLastContact, tierLabel, todayIso } from "@/lib/utils";
 import { useApp } from "./app-provider";
+import { PingButton } from "./ping-button";
 
 /** Compact clickable person line with one-click "messaged today" and full log actions. */
 export function PersonRow({
@@ -41,6 +42,7 @@ export function PersonRow({
       {right}
       {actions && (
         <div className="hidden shrink-0 gap-1 group-hover:flex" onClick={(e) => e.stopPropagation()}>
+          <PingButton person={p} />
           <button
             title="Log a message today"
             onClick={() => logInteractionAction({ date: todayIso(), kind: "message", personIds: [p.id] })}

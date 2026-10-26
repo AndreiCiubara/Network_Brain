@@ -5,7 +5,8 @@ import { getDb } from "@/lib/db";
 import { listCircles, listPeople } from "@/lib/people";
 import { isoWeek } from "@/lib/health";
 import { listReviews } from "@/lib/review";
-import { getCadence } from "@/lib/settings";
+import { integrationStatus } from "@/lib/integrations";
+import { getCadence, getWhatsApp } from "@/lib/settings";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "Network Brain" };
@@ -18,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="dark">
       <body className="flex h-dvh flex-col overflow-hidden antialiased">
-        <AppProvider people={listPeople(db, new Date(), cadence)} circles={listCircles(db)} cadence={cadence}>
+        <AppProvider people={listPeople(db, new Date(), cadence)} circles={listCircles(db)} cadence={cadence} whatsapp={getWhatsApp(db)} integrations={integrationStatus(db)}>
           <Nav reviewDue={reviewDue} />
           <main className="min-h-0 flex-1">{children}</main>
         </AppProvider>

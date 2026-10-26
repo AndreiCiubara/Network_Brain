@@ -10,8 +10,10 @@ const LINKS = [
   { href: "/graph", label: "Graph" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/review", label: "Review" },
+  { href: "/events", label: "Events" },
   { href: "/triage", label: "Triage" },
   { href: "/people", label: "People" },
+  { href: "/import", label: "Import" },
   { href: "/settings", label: "Settings" },
 ];
 

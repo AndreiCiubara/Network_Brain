@@ -2,7 +2,8 @@
 
 import { Command } from "cmdk";
 import * as React from "react";
-import { createPersonAction, logInteractionAction } from "@/app/actions";
+import { Sparkles } from "lucide-react";
+import { createPersonAction, logInteractionAction, parseNoteAction } from "@/app/actions";
 import { INTERACTION_KINDS, type InteractionKind } from "@/lib/constants";
 import { cn, todayIso, tierLabel, searchPeople } from "@/lib/utils";
 import { useApp } from "./app-provider";
@@ -118,8 +119,10 @@ const KIND_LABELS: Record<InteractionKind, string> = {
 };
 
 function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDone: () => void }) {
-  const { people, peopleById } = useApp();
+  const { people, peopleById, integrations } = useApp();
   const [ids, setIds] = React.useState<number[]>(initialIds);
+  const [location, setLocation] = React.useState<string | null>(null);
+  const [unresolved, setUnresolved] = React.useState<{ name: string; candidates: { id: number; name: string }[] }[]>([]);
   const [search, setSearch] = React.useState("");
   const [highlight, setHighlight] = React.useState(0);
   const [kind, setKind] = React.useState<InteractionKind>("one_on_one");
@@ -140,7 +143,7 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
     if (ids.length === 0) return setError("Pick at least one person.");
     setSaving(true);
     try {
-      await logInteractionAction({ date, kind, note: note || null, personIds: ids });
+      await logInteractionAction({ date, kind, note: note || null, location, personIds: ids });
       onDone();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
@@ -150,7 +153,7 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
 
   return (
     <form
-      className="space-y-3 p-4"
+      className="relative space-y-3 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -162,7 +165,49 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
         }
       }}
     >
-      <h2 className="text-base font-semibold">Log interaction</h2>
+      <div className="flex items-center">
+        <h2 className="text-base font-semibold">Log interaction</h2>
+        {integrations.claude && (
+          <FromNote
+            onParsed={(r) => {
+              setIds((x) => [...new Set([...x, ...r.names.flatMap((n) => (n.personId ? [n.personId] : []))])]);
+              setUnresolved(r.names.filter((n) => !n.personId));
+              setKind(r.kind);
+              setDate(r.date);
+              setNote(r.note);
+              setLocation(r.location);
+            }}
+          />
+        )}
+      </div>
+      {unresolved.length > 0 && (
+        <div className="space-y-1 rounded-md border border-amber-400/30 bg-amber-400/5 p-2 text-xs">
+          {unresolved.map((u) => (
+            <div key={u.name} className="flex flex-wrap items-center gap-1.5">
+              <span className="text-amber-400">Who is “{u.name}”?</span>
+              {u.candidates.map((c) => (
+                <button
+                  type="button"
+                  key={c.id}
+                  onClick={(ev) => {
+                    add(c.id);
+                    setUnresolved((x) => x.filter((y) => y.name !== u.name));
+                    // This chip disappears; keep focus in the form so ⌘Enter still saves.
+                    ev.currentTarget.form?.querySelector("textarea")?.focus();
+                  }}
+                  className="rounded-full bg-surface-2 px-2 py-0.5 hover:bg-border"
+                >
+                  {c.name}
+                </button>
+              ))}
+              <span className="text-muted">{u.candidates.length ? "or search below" : "search below or add them first"}</span>
+              <button type="button" onClick={() => setUnresolved((x) => x.filter((y) => y.name !== u.name))} className="ml-auto text-muted">
+                ×
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className={cn(inputClass, "flex flex-wrap items-center gap-1.5 focus-within:ring-2 focus-within:ring-accent/60")}>
         {ids.map((id) => (
@@ -231,6 +276,14 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
         rows={3}
       />
 
+      {location && (
+        <p className="text-xs text-muted">
+          Location: {location}{" "}
+          <button type="button" onClick={() => setLocation(null)} className="hover:text-foreground">
+            ×
+          </button>
+        </p>
+      )}
       {error && <p className="text-sm text-red-400">{error}</p>}
       <div className="flex items-center justify-end gap-2">
         <span className="mr-auto text-xs text-muted">
@@ -244,5 +297,56 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
         </Button>
       </div>
     </form>
+  );
+}
+
+type Parsed = Extract<Awaited<ReturnType<typeof parseNoteAction>>, { ok: true }>["value"];
+
+/** "✨ From a note": Claude turns free text into the fields below; you still review and save. */
+function FromNote({ onParsed }: { onParsed: (r: Parsed) => void }) {
+  const [open, setOpen] = React.useState(false);
+  const [text, setText] = React.useState("");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="ml-auto inline-flex items-center gap-1 text-xs text-accent hover:underline">
+        <Sparkles className="h-3.5 w-3.5" /> From a note
+      </button>
+    );
+  return (
+    <div className="absolute inset-x-4 top-12 z-10 space-y-2 rounded-lg border border-border bg-surface p-3 shadow-xl">
+      <Textarea
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={3}
+        placeholder="coffee with Tudor and Vlad yesterday, Tudor stressed about exams"
+      />
+      <p className="text-[11px] text-muted">Only this text and today's date go to Claude. Names are matched to people on your machine.</p>
+      {error && <p className="text-xs text-red-400">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy || text.trim().length < 3}
+          onClick={async () => {
+            setBusy(true);
+            setError(null);
+            const r = await parseNoteAction(text);
+            setBusy(false);
+            if (!r.ok) return setError(r.error);
+            onParsed(r.value);
+            setOpen(false);
+            setText("");
+          }}
+        >
+          {busy ? "Reading…" : "Fill in"}
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -66,3 +66,10 @@ export function searchPeople<T extends Searchable>(people: T[], query: string, l
     .slice(0, limit)
     .map((x) => x.p);
 }
+
+/** Adds minutes to a wall-clock "YYYY-MM-DDTHH:mm", rolling over midnight. No time zones involved. */
+export function addMinutesLocal(start: string, minutes: number): string {
+  const d = new Date(`${start}:00Z`);
+  d.setUTCMinutes(d.getUTCMinutes() + minutes);
+  return d.toISOString().slice(0, 16);
+}

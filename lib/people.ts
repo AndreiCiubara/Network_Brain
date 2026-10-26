@@ -12,6 +12,7 @@ import {
   type ContactHandle,
   type HandleKind,
   type InteractionKind,
+  type InteractionSource,
   type Person,
   type Tier,
 } from "./db/schema";
@@ -46,6 +47,11 @@ export interface PersonSummary {
   lastContact: string | null;
   lastOneOnOne: string | null;
   interactionCount: number;
+  /** Best number for WhatsApp: primary whatsapp, then any whatsapp, then primary/any phone. */
+  waPhone: string | null;
+  email: string | null;
+  /** Other names this person goes by, e.g. the original seed label ("Tudor varu") — used for import matching. */
+  aliases: string[];
 }
 
 export interface PersonDetail {
@@ -132,11 +138,38 @@ function circlesByPerson(db: DB, personIds?: number[]): Map<number, CircleRef[]>
   return map;
 }
 
+function bestHandles(db: DB): Map<number, { wa: string | null; email: string | null }> {
+  const rows = db
+    .select()
+    .from(contactHandle)
+    .where(inArray(contactHandle.kind, ["whatsapp", "phone", "email"]))
+    .all();
+  // Lower rank wins: primary WhatsApp, WhatsApp, primary phone, phone.
+  const waRank = (h: ContactHandle) => (h.kind === "whatsapp" ? 0 : 2) + (h.isPrimary ? 0 : 1);
+  const out = new Map<number, { wa: string | null; email: string | null; rank: number; emailPrimary: boolean }>();
+  for (const h of rows) {
+    const cur = out.get(h.personId) ?? { wa: null, email: null, rank: 99, emailPrimary: false };
+    if (h.kind === "email") {
+      if (!cur.email || (h.isPrimary && !cur.emailPrimary)) Object.assign(cur, { email: h.value, emailPrimary: h.isPrimary });
+    } else if (waRank(h) < cur.rank) {
+      Object.assign(cur, { wa: h.value, rank: waRank(h) });
+    }
+    out.set(h.personId, cur);
+  }
+  return out;
+}
+
+/** The seed import keeps the original contact label as an "Imported as: …" line in the description. */
+export function aliasesFrom(description: string | null): string[] {
+  return [...(description ?? "").matchAll(/^Imported as: (.+)$/gm)].map((m) => m[1].trim()).filter(Boolean);
+}
+
 // ---------- people ----------
 
 export function listPeople(db: DB, today: Date = new Date(), cadence: Cadence = getCadence(db)): PersonSummary[] {
   const people = db.select().from(person).where(isNull(person.archivedAt)).orderBy(asc(person.displayName)).all();
   const circles = circlesByPerson(db);
+  const contacts = bestHandles(db);
   const ints = db
     .select({ personId: interactionParticipant.personId, date: interaction.date, kind: interaction.kind })
     .from(interactionParticipant)
@@ -168,6 +201,9 @@ export function listPeople(db: DB, today: Date = new Date(), cadence: Cadence = 
       lastContact: last,
       lastOneOnOne: lastContact(mine.filter((i) => i.kind === "one_on_one")),
       interactionCount: mine.length,
+      waPhone: contacts.get(p.id)?.wa ?? null,
+      email: contacts.get(p.id)?.email ?? null,
+      aliases: aliasesFrom(p.description),
     };
   });
 }
@@ -252,6 +288,8 @@ export type PersonPatch = Partial<
     | "birthday"
     | "city"
     | "howMet"
+    | "company"
+    | "position"
     | "description"
     | "interests"
     | "isFamily"
@@ -347,12 +385,25 @@ export function deleteHandle(db: DB, id: number) {
 
 export function logInteraction(
   db: DB,
-  input: { date: string; kind: InteractionKind; note?: string | null; location?: string | null; personIds: number[] },
+  input: {
+    date: string;
+    kind: InteractionKind;
+    note?: string | null;
+    location?: string | null;
+    personIds: number[];
+    source?: InteractionSource;
+  },
 ) {
   return db.transaction((tx) => {
     const i = tx
       .insert(interaction)
-      .values({ date: input.date, kind: input.kind, note: input.note || null, location: input.location || null })
+      .values({
+        date: input.date,
+        kind: input.kind,
+        note: input.note || null,
+        location: input.location || null,
+        source: input.source ?? "manual",
+      })
       .returning()
       .get();
     for (const personId of new Set(input.personIds)) {
