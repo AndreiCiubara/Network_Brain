@@ -5,6 +5,8 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { GENDERS, HANDLE_KINDS, INTERACTION_KINDS } from "@/lib/db/schema";
 import * as people from "@/lib/people";
+import { completeReview } from "@/lib/review";
+import { cadenceSchema, setCadence } from "@/lib/settings";
 
 const id = z.number().int().positive();
 const tier = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).nullable();
@@ -118,5 +120,21 @@ export async function logInteractionAction(input: z.input<typeof interactionSche
 
 export async function deleteInteractionAction(interactionId: number) {
   people.deleteInteraction(getDb(), id.parse(interactionId));
+  refresh();
+}
+
+export async function setCadenceAction(cadence: { 1: number; 2: number; 3: number; 4: number }) {
+  setCadence(getDb(), cadenceSchema.parse(cadence));
+  refresh();
+}
+
+const reviewSchema = z.object({
+  pingIds: z.array(id).max(20),
+  oneOnOneId: id.nullable(),
+  note: optText.optional(),
+});
+
+export async function completeReviewAction(input: z.input<typeof reviewSchema>) {
+  completeReview(getDb(), reviewSchema.parse(input));
   refresh();
 }

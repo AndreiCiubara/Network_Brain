@@ -15,7 +15,8 @@ import {
   type Person,
   type Tier,
 } from "./db/schema";
-import { lastContact, status, strengthScore, type Status } from "./scoring";
+import { lastContact, status, strengthScore, type Cadence, type Status } from "./scoring";
+import { getCadence } from "./settings";
 
 export { CIRCLE_PALETTE, NO_CIRCLE_COLOR } from "./constants";
 import { CIRCLE_PALETTE } from "./constants";
@@ -36,10 +37,12 @@ export interface PersonSummary {
   isFamily: boolean;
   isPromotionCandidate: boolean;
   description: string | null;
+  birthday: string | null;
   circles: CircleRef[]; // primary (oldest circle) first
   score: number;
   status: Status;
   lastContact: string | null;
+  lastOneOnOne: string | null;
   interactionCount: number;
 }
 
@@ -128,7 +131,7 @@ function circlesByPerson(db: DB, personIds?: number[]): Map<number, CircleRef[]>
 
 // ---------- people ----------
 
-export function listPeople(db: DB, today: Date = new Date()): PersonSummary[] {
+export function listPeople(db: DB, today: Date = new Date(), cadence: Cadence = getCadence(db)): PersonSummary[] {
   const people = db.select().from(person).where(isNull(person.archivedAt)).orderBy(asc(person.displayName)).all();
   const circles = circlesByPerson(db);
   const ints = db
@@ -154,16 +157,23 @@ export function listPeople(db: DB, today: Date = new Date()): PersonSummary[] {
       isFamily: p.isFamily,
       isPromotionCandidate: p.isPromotionCandidate,
       description: p.description,
+      birthday: p.birthday,
       circles: circles.get(p.id) ?? [],
-      score: strengthScore(mine, p.tier, today),
-      status: status(last, p.tier, today),
+      score: strengthScore(mine, p.tier, today, cadence),
+      status: status(last, p.tier, today, cadence),
       lastContact: last,
+      lastOneOnOne: lastContact(mine.filter((i) => i.kind === "one_on_one")),
       interactionCount: mine.length,
     };
   });
 }
 
-export function getPersonDetail(db: DB, id: number, today: Date = new Date()): PersonDetail | null {
+export function getPersonDetail(
+  db: DB,
+  id: number,
+  today: Date = new Date(),
+  cadence: Cadence = getCadence(db),
+): PersonDetail | null {
   const p = db.select().from(person).where(eq(person.id, id)).get();
   if (!p) return null;
   const handles = db
@@ -213,8 +223,8 @@ export function getPersonDetail(db: DB, id: number, today: Date = new Date()): P
       with: others.filter((o) => o.interactionId === i.id).map((o) => o.name),
     })),
     tierLog,
-    score: strengthScore(ints, p.tier, today),
-    status: status(last, p.tier, today),
+    score: strengthScore(ints, p.tier, today, cadence),
+    status: status(last, p.tier, today, cadence),
     lastContact: last,
   };
 }
