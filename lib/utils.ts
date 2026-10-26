@@ -41,3 +41,28 @@ export function isTyping(e: KeyboardEvent): boolean {
   if (t instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(t.type);
   return t.isContentEditable || t.tagName === "TEXTAREA" || t.tagName === "SELECT";
 }
+
+interface Searchable {
+  displayName: string;
+  fullName?: string | null;
+  nickname?: string | null;
+}
+
+/** People matching `query`, best first: name starts with it, then a word starts with it, then contains it. */
+export function searchPeople<T extends Searchable>(people: T[], query: string, limit = 8): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const rank = (p: T) => {
+    const names = [p.displayName, p.fullName, p.nickname].filter(Boolean).map((n) => n!.toLowerCase());
+    if (names.some((n) => n.startsWith(q))) return 0;
+    if (names.some((n) => n.split(/[\s\-'()]+/).some((w) => w.startsWith(q)))) return 1;
+    if (names.some((n) => n.includes(q))) return 2;
+    return -1;
+  };
+  return people
+    .map((p) => ({ p, r: rank(p) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r || a.p.displayName.localeCompare(b.p.displayName))
+    .slice(0, limit)
+    .map((x) => x.p);
+}

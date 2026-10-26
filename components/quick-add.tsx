@@ -4,7 +4,7 @@ import { Command } from "cmdk";
 import * as React from "react";
 import { createPersonAction, logInteractionAction } from "@/app/actions";
 import { INTERACTION_KINDS, type InteractionKind } from "@/lib/constants";
-import { cn, todayIso, tierLabel } from "@/lib/utils";
+import { cn, todayIso, tierLabel, searchPeople } from "@/lib/utils";
 import { useApp } from "./app-provider";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
@@ -41,14 +41,7 @@ function RootMenu({ onClose, onLog }: { onClose: () => void; onLog: () => void }
   const q = query.trim();
   const exactMatch = people.some((p) => p.displayName.toLowerCase() === q.toLowerCase());
   // Filter ourselves so "Add person" always stays first and Enter adds instantly.
-  const matches = React.useMemo(() => {
-    const s = q.toLowerCase();
-    if (!s) return [];
-    return people
-      .filter((p) => `${p.displayName} ${p.fullName ?? ""} ${p.nickname ?? ""}`.toLowerCase().includes(s))
-      .sort((a, b) => Number(!a.displayName.toLowerCase().startsWith(s)) - Number(!b.displayName.toLowerCase().startsWith(s)))
-      .slice(0, 8);
-  }, [people, q]);
+  const matches = React.useMemo(() => searchPeople(people, q, 8), [people, q]);
 
   return (
     <Command loop shouldFilter={false} className="text-sm" label="Quick add">
@@ -135,13 +128,7 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
-  const matches = React.useMemo(() => {
-    const s = search.trim().toLowerCase();
-    if (!s) return [];
-    return people
-      .filter((p) => !ids.includes(p.id) && `${p.displayName} ${p.fullName ?? ""} ${p.nickname ?? ""}`.toLowerCase().includes(s))
-      .slice(0, 6);
-  }, [people, ids, search]);
+  const matches = React.useMemo(() => searchPeople(people.filter((p) => !ids.includes(p.id)), search, 6), [people, ids, search]);
 
   const add = (id: number) => {
     setIds((x) => [...x, id]);

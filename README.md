@@ -40,6 +40,18 @@ npm run dev                         # http://localhost:3000
 - Promotion progress = strength ÷ the score needed for the next tier (T1 60, T2 40). Tier 4 aims for T2.
 - Streak = consecutive ISO weeks with a completed review; the current week doesn't break it until it's over.
 
+## Phase 3 features
+
+| Where | What |
+| --- | --- |
+| Side panel → **Knows** | Link people who know each other (multi-select, kind, strength 1–3). "+ knows everyone in {circle}" links them to the rest of a circle in one click. |
+| `/people` | Select a group → **They all know each other** links every pair (max 40 people). |
+| `/graph` | Force-directed graph of people and links. Colour by circle or by detected cluster; node size = betweenness; amber rings = bridges. Hover to see someone's connections, click to open them. |
+| `/graph` → Bridges | People who connect otherwise separate groups, ranked by betweenness. "only link" = removing them would split a group off. |
+| `/graph` → Intros | "X and Y should meet": unlinked pairs sharing interests or circles, with reasons. Mark them as already knowing each other, or dismiss. |
+
+**How it's computed** (`lib/graph.ts`, unit-tested): betweenness via Brandes' algorithm; clusters via greedy modularity merging; cut vertices via Tarjan. Intro score = 3 per shared interest + 2/log₂(circle size + 1) per shared circle + 1 per mutual connection, max 3 suggestions per person.
+
 ## Notes on the spec
 
 - Every tier change writes `tier_change_log`. Triage undo deletes the row it created, so mis-keys don't pollute metrics.

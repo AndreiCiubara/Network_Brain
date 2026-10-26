@@ -7,6 +7,7 @@ import { useApp } from "./app-provider";
 
 const LINKS = [
   { href: "/", label: "Brain" },
+  { href: "/graph", label: "Graph" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/review", label: "Review" },
   { href: "/triage", label: "Triage" },
