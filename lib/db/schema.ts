@@ -1,0 +1,169 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
+
+export * from "../constants";
+import { EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INTERACTION_SOURCES, INVITEE_STATUSES, RELATIONSHIP_KINDS, type Tier } from "../constants";
+
+const now = () => new Date().toISOString();
+
+export const person = sqliteTable(
+  "person",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    displayName: text("display_name").notNull(),
+    fullName: text("full_name"),
+    nickname: text("nickname"),
+    tier: integer("tier").$type<Tier>(),
+    gender: text("gender", { enum: GENDERS }),
+    birthday: text("birthday"), // YYYY-MM-DD
+    city: text("city"),
+    howMet: text("how_met"),
+    description: text("description"),
+    interests: text("interests", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+    isFamily: integer("is_family", { mode: "boolean" }).notNull().default(false),
+    isPromotionCandidate: integer("is_promotion_candidate", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    createdAt: text("created_at").notNull().$defaultFn(now),
+    updatedAt: text("updated_at").notNull().$defaultFn(now),
+    archivedAt: text("archived_at"),
+  },
+  (t) => [check("person_tier_check", sql`${t.tier} IS NULL OR ${t.tier} BETWEEN 1 AND 4`)],
+);
+
+export const contactHandle = sqliteTable(
+  "contact_handle",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: HANDLE_KINDS }).notNull(),
+    value: text("value").notNull(),
+    isPrimary: integer("is_primary", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [index("contact_handle_person_idx").on(t.personId)],
+);
+
+export const circle = sqliteTable(
+  "circle",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    color: text("color").notNull(),
+    description: text("description"),
+  },
+  (t) => [uniqueIndex("circle_name_unique").on(sql`lower(${t.name})`)],
+);
+
+export const personCircle = sqliteTable(
+  "person_circle",
+  {
+    personId: integer("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    circleId: integer("circle_id")
+      .notNull()
+      .references(() => circle.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.personId, t.circleId] })],
+);
+
+export const relationship = sqliteTable(
+  "relationship",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    personAId: integer("person_a_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    personBId: integer("person_b_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: RELATIONSHIP_KINDS }).notNull().default("friends"),
+    strength: integer("strength").notNull().default(2),
+    note: text("note"),
+  },
+  (t) => [
+    check("relationship_strength_check", sql`${t.strength} BETWEEN 1 AND 3`),
+    check("relationship_distinct_check", sql`${t.personAId} <> ${t.personBId}`),
+  ],
+);
+
+export const interaction = sqliteTable(
+  "interaction",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(), // YYYY-MM-DD
+    kind: text("kind", { enum: INTERACTION_KINDS }).notNull(),
+    note: text("note"),
+    location: text("location"),
+    source: text("source", { enum: INTERACTION_SOURCES }).notNull().default("manual"),
+  },
+  (t) => [index("interaction_date_idx").on(t.date)],
+);
+
+export const interactionParticipant = sqliteTable(
+  "interaction_participant",
+  {
+    interactionId: integer("interaction_id")
+      .notNull()
+      .references(() => interaction.id, { onDelete: "cascade" }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.interactionId, t.personId] }),
+    index("interaction_participant_person_idx").on(t.personId),
+  ],
+);
+
+export const eventPlan = sqliteTable("event_plan", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  date: text("date"),
+  status: text("status", { enum: EVENT_STATUSES }).notNull().default("idea"),
+  note: text("note"),
+});
+
+export const eventInvitee = sqliteTable(
+  "event_invitee",
+  {
+    eventPlanId: integer("event_plan_id")
+      .notNull()
+      .references(() => eventPlan.id, { onDelete: "cascade" }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    status: text("status", { enum: INVITEE_STATUSES }).notNull().default("suggested"),
+  },
+  (t) => [primaryKey({ columns: [t.eventPlanId, t.personId] })],
+);
+
+export const tierChangeLog = sqliteTable(
+  "tier_change_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    personId: integer("person_id")
+      .notNull()
+      .references(() => person.id, { onDelete: "cascade" }),
+    fromTier: integer("from_tier").$type<Tier>(),
+    toTier: integer("to_tier").$type<Tier>(),
+    changedAt: text("changed_at").notNull().$defaultFn(now),
+    reason: text("reason"),
+  },
+  (t) => [index("tier_change_log_person_idx").on(t.personId)],
+);
+
+export type Person = typeof person.$inferSelect;
+export type Circle = typeof circle.$inferSelect;
+export type ContactHandle = typeof contactHandle.$inferSelect;
+export type Interaction = typeof interaction.$inferSelect;

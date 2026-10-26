@@ -1,0 +1,113 @@
+"use client";
+
+import * as React from "react";
+import { setTierAction } from "@/app/actions";
+import type { Tier } from "@/lib/constants";
+import type { Circle } from "@/lib/db/schema";
+import type { PersonSummary } from "@/lib/people";
+import { PersonPanel } from "./person-panel";
+import { QuickAdd, type QuickAddMode } from "./quick-add";
+import { TierReasonDialog, type TierChangeRequest } from "./tier-reason-dialog";
+
+interface AppContextValue {
+  people: PersonSummary[];
+  peopleById: Map<number, PersonSummary>;
+  circles: Circle[];
+  openPerson: (id: number) => void;
+  openQuickAdd: (mode?: QuickAddMode, participantIds?: number[]) => void;
+  /** Asks for an optional reason, then changes the tier. Resolves false if cancelled. */
+  requestTierChange: (personId: number, toTier: Tier | null) => Promise<boolean>;
+  /** Bumped after mutations made outside the panel so it can refetch. */
+  revision: number;
+  bump: () => void;
+}
+
+const AppContext = React.createContext<AppContextValue | null>(null);
+
+export function useApp() {
+  const ctx = React.useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used inside <AppProvider>");
+  return ctx;
+}
+
+export function AppProvider({
+  people,
+  circles,
+  children,
+}: {
+  people: PersonSummary[];
+  circles: Circle[];
+  children: React.ReactNode;
+}) {
+  const [panelId, setPanelId] = React.useState<number | null>(null);
+  const [quickAdd, setQuickAdd] = React.useState<{ mode: QuickAddMode; participantIds: number[] } | null>(null);
+  const [tierRequest, setTierRequest] = React.useState<
+    (TierChangeRequest & { resolve: (ok: boolean) => void }) | null
+  >(null);
+  const [revision, setRevision] = React.useState(0);
+
+  const peopleById = React.useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
+  const bump = React.useCallback(() => setRevision((r) => r + 1), []);
+
+  const requestTierChange = React.useCallback(
+    (personId: number, toTier: Tier | null) =>
+      new Promise<boolean>((resolve) => {
+        const p = peopleById.get(personId);
+        if (!p || p.tier === toTier) return resolve(false);
+        setTierRequest({ personId, name: p.displayName, fromTier: p.tier, toTier, resolve });
+      }),
+    [peopleById],
+  );
+
+  const openQuickAdd = React.useCallback((mode: QuickAddMode = "root", participantIds: number[] = []) => {
+    setQuickAdd({ mode, participantIds });
+  }, []);
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuickAdd((q) => (q ? null : { mode: "root", participantIds: [] }));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const value: AppContextValue = {
+    people,
+    peopleById,
+    circles,
+    openPerson: setPanelId,
+    openQuickAdd,
+    requestTierChange,
+    revision,
+    bump,
+  };
+
+  return (
+    <AppContext.Provider value={value}>
+      {children}
+      <PersonPanel personId={panelId} onClose={() => setPanelId(null)} />
+      <QuickAdd
+        state={quickAdd}
+        onClose={() => setQuickAdd(null)}
+        onChangeMode={(mode) => setQuickAdd((q) => (q ? { ...q, mode } : q))}
+      />
+      <TierReasonDialog
+        request={tierRequest}
+        onConfirm={async (reason) => {
+          if (!tierRequest) return;
+          await setTierAction(tierRequest.personId, tierRequest.toTier, reason);
+          bump();
+          tierRequest.resolve(true);
+          setTierRequest(null);
+        }}
+        onCancel={() => {
+          tierRequest?.resolve(false);
+          setTierRequest(null);
+        }}
+      />
+    </AppContext.Provider>
+  );
+}
