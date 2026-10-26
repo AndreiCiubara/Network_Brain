@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0a0a0c;
+  --color-surface: #131318;
+  --color-surface-2: #1b1b22;
+  --color-border: #2a2a33;
+  --color-muted: #8b8b98;
+  --color-foreground: #ececf1;
+  --color-accent: #7c9cff;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* react-force-graph hover tooltip */
+.float-tooltip-kap {
+  background: var(--color-surface-2) !important;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px !important;
+  font-size: 12px;
+  color: var(--color-foreground);
+}
+
+kbd {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75em;
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--color-surface-2);
+}
