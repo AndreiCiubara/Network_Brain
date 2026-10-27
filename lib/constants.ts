@@ -52,3 +52,6 @@ export const MAX_GROUP_SIZE = 40;
 export const CANDIDATE_STATUSES = ["pending", "accepted", "rejected"] as const;
 export type InviteeStatus = (typeof INVITEE_STATUSES)[number];
 export type EventStatus = (typeof EVENT_STATUSES)[number];
+
+export const OPPORTUNITY_STATUSES = ["idea", "tried", "keep", "drop"] as const;
+export type OpportunityStatus = (typeof OPPORTUNITY_STATUSES)[number];

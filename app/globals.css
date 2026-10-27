@@ -39,3 +39,26 @@ kbd {
   padding: 0 4px;
   background: var(--color-surface-2);
 }
+
+/* Chart tokens: validated with the dataviz validator against the dark surface #131318. */
+.viz-root {
+  --viz-surface: #131318;
+  --viz-grid: #23232b;
+  --viz-axis: #3a3a44;
+  --viz-ink: #ececf1;
+  --viz-ink-2: #c3c2cc;
+  --viz-muted: #8b8b98;
+  --viz-neutral: #6b6b76; /* untriaged / unknown */
+  /* categorical, fixed order */
+  --viz-s1: #3987e5;
+  --viz-s2: #d95926;
+  --viz-s3: #199e70;
+  /* ordinal tier ramp (one hue, T1 lightest = closest) */
+  --viz-t1: #86b6ef;
+  --viz-t2: #5598e7;
+  --viz-t3: #2a78d6;
+  --viz-t4: #1c5cab;
+  /* diverging poles */
+  --viz-pos: #3987e5;
+  --viz-neg: #e66767;
+}

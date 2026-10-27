@@ -78,6 +78,22 @@ Opt-in (only after you add credentials to `.env.local`; copy `.env.example`):
 
 Claude calls use `claude-opus-5-5` with structured outputs, low effort, and server-side refusal fallback. Google tokens are stored in the local database (`data/`, gitignored); Import → Google → Disconnect deletes and revokes them.
 
+## Phase 5 features
+
+| Where | What |
+| --- | --- |
+| `/metrics` | People per tier at the end of each month (replayed from the tier log), promotions vs demotions per quarter, new people per month, interactions per week (1:1s & calls / groups & events / messages), circle diversity (effective number of circles per month) and where your time went (share by circle, 90 days). Every chart has a Table view. |
+| `/wifey` | About **your inputs**, never about rating people: |
+| · Exposure | Events attended, new people met (first interaction) and conversations started (**+1** button) this week vs targets you set, with 12-week charts. |
+| · Gender mix per circle | Aggregate counts only. Highlights mixed circles you've spent little time with lately. |
+| · Connectors | People with big, varied networks (links, bridging, circles), ranked on reach alone; gender is never an input. |
+| · Opportunities | Mixed-group activities to try: Idea → Tried → Keep doing / Drop. |
+| · Reflections | What settings went well and why. |
+
+There is deliberately no per-person ranking of women and no targets list; people you meet go into the main network like anyone else.
+
+Charts use Recharts with a palette validated for colour-blind safety and contrast against the dark surface (tokens in `app/globals.css`).
+
 ## Notes on the spec
 
 - Every tier change writes `tier_change_log`. Triage undo deletes the row it created, so mis-keys don't pollute metrics.

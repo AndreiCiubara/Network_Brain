@@ -10,7 +10,7 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 export * from "../constants";
-import { CANDIDATE_STATUSES, EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INTERACTION_SOURCES, INVITEE_STATUSES, RELATIONSHIP_KINDS, type Tier } from "../constants";
+import { CANDIDATE_STATUSES, EVENT_STATUSES, OPPORTUNITY_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INTERACTION_SOURCES, INVITEE_STATUSES, RELATIONSHIP_KINDS, type Tier } from "../constants";
 
 const now = () => new Date().toISOString();
 
@@ -231,3 +231,39 @@ export const calendarCandidate = sqliteTable(
 );
 
 export type CalendarCandidate = typeof calendarCandidate.$inferSelect;
+
+// ---------- Phase 5: "Find wifey" — my inputs, never a ranking of people ----------
+
+/** A conversation I started with someone new (a manual +1 for the exposure tracker). */
+export const conversationLog = sqliteTable(
+  "conversation_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(), // YYYY-MM-DD
+    note: text("note"),
+  },
+  (t) => [index("conversation_log_date_idx").on(t.date)],
+);
+
+/** Mixed-group activities and associations to try. */
+export const opportunity = sqliteTable("opportunity", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  status: text("status", { enum: OPPORTUNITY_STATUSES }).notNull().default("idea"),
+  note: text("note"),
+  createdAt: text("created_at").notNull().$defaultFn(now),
+  updatedAt: text("updated_at").notNull().$defaultFn(now),
+});
+
+/** What settings went well and why. rating: 1 = meh, 2 = fine, 3 = great. */
+export const reflection = sqliteTable("reflection", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  date: text("date").notNull(),
+  setting: text("setting").notNull(),
+  rating: integer("rating").notNull().default(2),
+  note: text("note"),
+  createdAt: text("created_at").notNull().$defaultFn(now),
+});
+
+export type Opportunity = typeof opportunity.$inferSelect;
+export type Reflection = typeof reflection.$inferSelect;
