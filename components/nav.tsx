@@ -11,6 +11,8 @@ const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/review", label: "Review" },
   { href: "/events", label: "Events" },
+  { href: "/metrics", label: "Metrics" },
+  { href: "/wifey", label: "Find wifey" },
   { href: "/triage", label: "Triage" },
   { href: "/people", label: "People" },
   { href: "/import", label: "Import" },
@@ -24,13 +26,14 @@ export function Nav({ reviewDue }: { reviewDue: boolean }) {
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-4">
-      <span className="mr-4 text-sm font-semibold tracking-tight">Network Brain</span>
+      <span className="mr-3 shrink-0 text-sm font-semibold tracking-tight">Network Brain</span>
+      <nav className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
       {LINKS.map((l) => (
         <Link
           key={l.href}
           href={l.href}
           className={cn(
-            "rounded-md px-3 py-1.5 text-sm text-muted hover:text-foreground",
+            "shrink-0 whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm text-muted hover:text-foreground",
             pathname === l.href && "bg-surface-2 text-foreground",
           )}
         >
@@ -43,15 +46,16 @@ export function Nav({ reviewDue }: { reviewDue: boolean }) {
           )}
         </Link>
       ))}
+      </nav>
       <button
         onClick={() => openQuickAdd("log")}
-        className="ml-auto flex items-center gap-2 rounded-md border border-border px-3 py-1 text-sm text-muted hover:text-foreground"
+        className="flex shrink-0 items-center gap-2 rounded-md border border-border px-3 py-1 text-sm text-muted hover:text-foreground"
       >
         Log <kbd>L</kbd>
       </button>
       <button
         onClick={() => openQuickAdd()}
-        className="flex items-center gap-2 rounded-md border border-border px-3 py-1 text-sm text-muted hover:text-foreground"
+        className="flex shrink-0 items-center gap-2 rounded-md border border-border px-3 py-1 text-sm text-muted hover:text-foreground"
       >
         Add / log <kbd>⌘K</kbd>
       </button>
