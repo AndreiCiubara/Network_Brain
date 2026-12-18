@@ -1,107 +1,39 @@
 # Network Brain
 
-Personal, local-first network manager. See `CLAUDE.md` for the full spec and phases.
+**A local-first "second brain" for your relationships.** It treats your network like a system you can measure and improve: who matters, who you're drifting away from, who should meet whom, and where your time actually goes.
 
-## Setup
+I built it because I kept losing touch with people I cared about, and no CRM was designed for a person rather than a sales team.
+
+## What it does
+
+- **Radial map of your network.** You sit in the centre, with rings for four tiers of closeness. Colour shows the circle, size shows relationship strength and opacity shows decay. Drag a person to another ring to change their tier.
+- **Relationship health scoring.** Every relationship decays over time with a half-life tied to its tier. The app flags who is overdue or at risk and suggests the three people to ping this week.
+- **Weekly review.** A 5-step ritual: triage at-risk contacts, pick pings, plan a 1:1 and review promotion candidates. Completed reviews build a streak.
+- **Graph analytics.** A force-directed graph of who knows whom, with:
+  - *bridges*: people who connect separate groups (Brandes betweenness, Tarjan cut vertices)
+  - *clusters*: groups found automatically by greedy modularity
+  - *intro suggestions*: "X and Y should meet", ranked by shared interests, circles and mutual friends
+- **Imports.** WhatsApp chat exports (only dates are stored, never message text), LinkedIn connections, Google Calendar and Google Contacts. Every match goes through a confirmation step.
+- **AI assist (opt-in).** Claude drafts check-in messages, turns a quick note into a logged interaction, and suggests event guests from anonymised candidates.
+- **Metrics.** Tier changes over time, interactions per week, circle diversity, and where your time went.
+
+## Privacy by design
+
+Everything lives in a local SQLite file, and nothing leaves your machine unless you switch an integration on. Each AI or Google feature lists exactly what it sends. Event planning sends candidates to Claude as `p1`, `p2`… and never by name.
+
+## Stack
+
+Next.js 15 · React 19 · TypeScript · SQLite (better-sqlite3 + Drizzle ORM) · Tailwind · Radix UI · Recharts · Anthropic SDK · Vitest (19 test suites covering scoring, graph algorithms, imports and metrics)
+
+## Run it
 
 ```bash
 npm install
-npx next telemetry disable          # keep everything on this machine
-cp seed/people.example.csv seed/people.csv   # then fill in your people
-npm run db:migrate                  # creates data/network.db
-npm run db:seed                     # imports seed/people.csv (safe to re-run; skips existing names)
-npm run dev                         # http://localhost:3000
-# optional: cp .env.example .env.local and add keys for Google / Claude
+cp seed/people.example.csv seed/people.csv   # add your people
+npm run db:migrate && npm run db:seed
+npm run dev                                   # http://localhost:3000
 ```
 
-`data/` and `seed/people.csv` are gitignored. Set `DB_PATH=/some/file.db` to point at a different database (handy for experiments).
+Optional: copy `.env.example` to `.env.local` and add Google or Anthropic keys to turn on the integrations.
 
-## Phase 1 features
-
-| Where | What |
-| --- | --- |
-| `/` Brain | Radial view: me in the centre, rings for tiers 1–4, untriaged on the dashed outer ring. Colour = primary circle, size = strength, opacity = decay, outline = overdue/at risk. Click a node to edit; drag it to another ring to change tier. |
-| `/triage` | One card per untriaged person. `1`–`4` tier · `G` cycle gender · `C` add circle · `S` skip · `Z` undo · `E` open full editor. |
-| `/people` | Sortable table, filters for tier/circle/status, `/` to search, checkboxes for bulk add/remove circle. |
-| `⌘K` / `Ctrl+K` | Type a name + Enter to add a person, or pick "Log interaction…" (Enter adds participants, `⌘Enter` saves). |
-| Side panel | Inline editing (saves on blur), tier history, handles (★ = primary), circles, recent interactions. |
-
-## Phase 2 features
-
-| Where | What |
-| --- | --- |
-| `L` (any page) | Log an interaction: pick people, kind, date (defaults to today), note. `⌘Enter` saves. |
-| `/dashboard` | At risk, overdue, "ping this week" (top 3), this week's plan from your last review, birthdays in the next 14 days, promotion candidates with progress bars. Hover a row for one-click **✓ Messaged** or **Log…**. |
-| `/review` | Weekly review in 5 steps: at-risk triage → pick 3 pings → pick a 1:1 → promotion candidates → wrap up. `N`/`→` next, `B`/`←` back. Completions build a weekly streak. |
-| `/settings` | Cadence targets per tier (also the score half-life). Changes recalculate everything immediately. |
-| Side panel | Timeline of interactions and tier changes, with long gaps called out. |
-
-**Formulas** (in `lib/health.ts`, unit-tested):
-- Ping priority = (days since contact ÷ cadence) × tier weight (T1 4, T2 3, T3 1, T4 2). Never contacted counts as 2× overdue.
-- Promotion progress = strength ÷ the score needed for the next tier (T1 60, T2 40). Tier 4 aims for T2.
-- Streak = consecutive ISO weeks with a completed review; the current week doesn't break it until it's over.
-
-## Phase 3 features
-
-| Where | What |
-| --- | --- |
-| Side panel → **Knows** | Link people who know each other (multi-select, kind, strength 1–3). "+ knows everyone in {circle}" links them to the rest of a circle in one click. |
-| `/people` | Select a group → **They all know each other** links every pair (max 40 people). |
-| `/graph` | Force-directed graph of people and links. Colour by circle or by detected cluster; node size = betweenness; amber rings = bridges. Hover to see someone's connections, click to open them. |
-| `/graph` → Bridges | People who connect otherwise separate groups, ranked by betweenness. "only link" = removing them would split a group off. |
-| `/graph` → Intros | "X and Y should meet": unlinked pairs sharing interests or circles, with reasons. Mark them as already knowing each other, or dismiss. |
-
-**How it's computed** (`lib/graph.ts`, unit-tested): betweenness via Brandes' algorithm; clusters via greedy modularity merging; cut vertices via Tarjan. Intro score = 3 per shared interest + 2/log₂(circle size + 1) per shared circle + 1 per mutual connection, max 3 suggestions per person.
-
-## Phase 4 features
-
-Local (nothing leaves your machine):
-
-| Where | What |
-| --- | --- |
-| Side panel → **Ping on WhatsApp** | Opens `wa.me` with your message template (Settings → WhatsApp: default country code, `{name}` template). Also on dashboard rows and event guests ("Invite"). |
-| Side panel → Contact | Handles are clickable: Instagram, LinkedIn, email, phone, Telegram, WhatsApp. New Company / Position fields. |
-| `/import` → WhatsApp | Upload an exported chat (`.txt`, or the iPhone `.zip`). Map senders to people (auto-matched, incl. by phone number and your original contact labels); one `message` interaction per day of contact. **No message text is stored.** Re-importing is safe. |
-| `/import` → LinkedIn | Upload `Connections.csv`. Fuzzy-matches to people for you to confirm; fills LinkedIn URL, email, company, position. Nobody is created unless you choose "Create new person". |
-| `/events` | Plan an activity, get suggested invitees (mix of circles, people who know your guests, overdue people), track Shortlist → Invited → Going / Declined, "Mark done" logs an `event` interaction for everyone who went. |
-
-Opt-in (only after you add credentials to `.env.local`; copy `.env.example`):
-
-| Feature | Sends | To |
-| --- | --- | --- |
-| Google Calendar sync (`/import` → Google) | Reads your past events; matches attendees' emails and names in titles. Matches wait in a **confirmation queue**; nothing is logged automatically. | Google |
-| Schedule 1:1 (side panel) | Creates "1:1 with {name}" on your calendar; emails an invite only if you tick it. | Google |
-| Google Contacts (`/import` → Google) | Reads names/phones/emails; you confirm matches before handles are added. | Google |
-| Draft check-in (side panel) | First name, tier, days since contact, your last 3 notes, interests. | Anthropic (Claude) |
-| From a note (log form, `L`) | Only the note text and today's date. Names are matched locally. You review before saving. | Anthropic (Claude) |
-| Ask Claude (`/events`) | The activity plus anonymous candidates (`p1`, `p2`… with tier, circles, interests). **No names.** | Anthropic (Claude) |
-
-Claude calls use `claude-opus-5-5` with structured outputs, low effort, and server-side refusal fallback. Google tokens are stored in the local database (`data/`, gitignored); Import → Google → Disconnect deletes and revokes them.
-
-## Phase 5 features
-
-| Where | What |
-| --- | --- |
-| `/metrics` | People per tier at the end of each month (replayed from the tier log), promotions vs demotions per quarter, new people per month, interactions per week (1:1s & calls / groups & events / messages), circle diversity (effective number of circles per month) and where your time went (share by circle, 90 days). Every chart has a Table view. |
-| `/wifey` | About **your inputs**, never about rating people: |
-| · Exposure | Events attended, new people met (first interaction) and conversations started (**+1** button) this week vs targets you set, with 12-week charts. |
-| · Gender mix per circle | Aggregate counts only. Highlights mixed circles you've spent little time with lately. |
-| · Connectors | People with big, varied networks (links, bridging, circles), ranked on reach alone; gender is never an input. |
-| · Opportunities | Mixed-group activities to try: Idea → Tried → Keep doing / Drop. |
-| · Reflections | What settings went well and why. |
-
-There is deliberately no per-person ranking of women and no targets list; people you meet go into the main network like anyone else.
-
-Charts use Recharts with a palette validated for colour-blind safety and contrast against the dark surface (tokens in `app/globals.css`).
-
-## Notes on the spec
-
-- Every tier change writes `tier_change_log`. Triage undo deletes the row it created, so mis-keys don't pollute metrics.
-- Never-contacted people are `at_risk` only for tiers 1–2. Tiers 3–4 and untriaged people stay `healthy` until there's a contact to measure from.
-- Untriaged people decay with a 90-day half-life.
-- Primary circle = the oldest circle a person belongs to.
-- CSV `notes` and `original_label` (if it differs from `display_name`) go into `description`. `Family` circle sets `is_family`.
-
-## Scripts
-
-`npm run dev` · `npm run build` · `npm run test` · `npm run lint` (type-check) · `npm run db:migrate` · `npm run db:seed [file.csv]` · `npm run db:generate` (after editing `lib/db/schema.ts`)
+Full feature reference, formulas and keyboard shortcuts: [`docs/FEATURES.md`](docs/FEATURES.md).
