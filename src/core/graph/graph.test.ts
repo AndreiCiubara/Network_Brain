@@ -4,10 +4,10 @@ import {
   betweenness,
   buildAdjacency,
   clusters,
+  type Edge,
   findBridges,
   introSuggestions,
   pairKey,
-  type Edge,
 } from "@/core/graph";
 
 const e = (a: number, b: number, strength?: number): Edge => ({ a, b, strength });
@@ -72,7 +72,11 @@ describe("clusters", () => {
     expect(new Set([1, 2, 3, 4, 5].map((n) => cl.get(n))).size).toBe(1);
     expect(new Set([6, 7, 8, 9, 10].map((n) => cl.get(n))).size).toBe(1);
     expect(cl.get(1)).not.toBe(cl.get(10));
-    expect(findBridges(adj).map((b) => b.id).sort()).toEqual([5, 6]);
+    expect(
+      findBridges(adj)
+        .map((b) => b.id)
+        .sort(),
+    ).toEqual([5, 6]);
   });
 
   it("numbers clusters largest first", () => {
@@ -137,8 +141,22 @@ describe("introSuggestions", () => {
   });
 
   it("caps suggestions per person", () => {
-    const many = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, displayName: `P${i}`, circles: [chess], interests: [] }));
-    const out = introSuggestions(many, buildAdjacency(many.map((p) => p.id), []), new Set(), 50, 2);
+    const many = Array.from({ length: 8 }, (_, i) => ({
+      id: i + 1,
+      displayName: `P${i}`,
+      circles: [chess],
+      interests: [],
+    }));
+    const out = introSuggestions(
+      many,
+      buildAdjacency(
+        many.map((p) => p.id),
+        [],
+      ),
+      new Set(),
+      50,
+      2,
+    );
     const counts = new Map<number, number>();
     for (const s of out) for (const id of [s.a, s.b]) counts.set(id, (counts.get(id) ?? 0) + 1);
     expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
