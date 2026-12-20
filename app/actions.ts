@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { addMinutesLocal } from "@/lib/utils";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INVITEE_STATUSES, OPPORTUNITY_STATUSES, RELATIONSHIP_KINDS } from "@/lib/db/schema";
+import { EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INVITEE_STATUSES, RELATIONSHIP_KINDS } from "@/lib/db/schema";
 import * as calendar from "@/lib/calendar";
 import * as claude from "@/lib/claude";
 import { checkInContext, pseudonymousCandidates } from "@/lib/claude-context";
@@ -12,7 +12,6 @@ import * as events from "@/lib/event-plans";
 import * as google from "@/lib/google";
 import * as people from "@/lib/people";
 import * as relationships from "@/lib/relationships";
-import * as social from "@/lib/social-data";
 import { completeReview } from "@/lib/review";
 import { buildAdjacency } from "@/lib/graph";
 import { applyMatches, importMessageDays } from "@/lib/imports";
@@ -400,50 +399,4 @@ export async function claudeInviteesAction(eventId: number) {
     );
     return picks.map((p) => ({ personId: refToId.get(p.ref)!, reason: p.reason }));
   });
-}
-
-// ---------- Find wifey (my inputs) ----------
-
-export async function setExposureTargetsAction(targets: { events: number; newPeople: number; conversations: number }) {
-  social.setExposureTargets(getDb(), social.exposureTargetsSchema.parse(targets));
-  refresh();
-}
-
-export async function logConversationAction(date: string, note?: string | null) {
-  social.logConversation(getDb(), isoDate.parse(date), z.string().max(500).nullish().parse(note));
-  refresh();
-}
-
-export async function deleteConversationAction(conversationId: number) {
-  social.deleteConversation(getDb(), id.parse(conversationId));
-  refresh();
-}
-
-export async function createOpportunityAction(title: string, note?: string | null) {
-  social.createOpportunity(getDb(), name.parse(title), optText.optional().parse(note ?? null));
-  refresh();
-}
-
-export async function updateOpportunityAction(opportunityId: number, patch: { title?: string; status?: string; note?: string | null }) {
-  const p = z.object({ title: name, status: z.enum(OPPORTUNITY_STATUSES), note: optText }).partial().strict().parse(patch);
-  social.updateOpportunity(getDb(), id.parse(opportunityId), p);
-  refresh();
-}
-
-export async function deleteOpportunityAction(opportunityId: number) {
-  social.deleteOpportunity(getDb(), id.parse(opportunityId));
-  refresh();
-}
-
-export async function createReflectionAction(input: { date: string; setting: string; rating: number; note?: string | null }) {
-  social.createReflection(
-    getDb(),
-    z.object({ date: isoDate, setting: name, rating: z.number().int().min(1).max(3), note: optText.optional() }).parse(input),
-  );
-  refresh();
-}
-
-export async function deleteReflectionAction(reflectionId: number) {
-  social.deleteReflection(getDb(), id.parse(reflectionId));
-  refresh();
 }
