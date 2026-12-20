@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { openDb } from "@/server/db";
-import { completeEvent, createEvent, deleteEvent, listEvents, removeInvitee, setInvitee, updateEvent } from "@/server/repositories/event-plans";
+import {
+  completeEvent,
+  createEvent,
+  deleteEvent,
+  listEvents,
+  removeInvitee,
+  setInvitee,
+  updateEvent,
+} from "@/server/repositories/event-plans";
 import { createPerson, getPersonDetail } from "@/server/repositories/people";
 
 describe("event plans", () => {
@@ -23,7 +31,12 @@ describe("event plans", () => {
     expect(completeEvent(db, e.id, "2026-11-08")).toBe(0);
     const ana = getPersonDetail(db, a)!;
     expect(ana.interactions).toHaveLength(1);
-    expect(ana.interactions[0]).toMatchObject({ date: "2026-11-07", kind: "event", note: "Dinner at Crema", with: ["Bo"] });
+    expect(ana.interactions[0]).toMatchObject({
+      date: "2026-11-07",
+      kind: "event",
+      note: "Dinner at Crema",
+      with: ["Bo"],
+    });
     expect(getPersonDetail(db, c)!.interactions).toHaveLength(0);
     expect(listEvents(db)[0].status).toBe("done");
   });

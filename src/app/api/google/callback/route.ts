@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/server/db";
 import { exchangeCode } from "@/server/integrations/google";
 

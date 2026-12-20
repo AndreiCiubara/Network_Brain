@@ -1,19 +1,13 @@
 "use client";
 
 import * as React from "react";
-import {
-  addCircleAction,
-  removeCircleAction,
-  setTierAction,
-  undoTierAction,
-  updatePersonAction,
-} from "@/app/actions";
-import { GENDERS, type Gender, type Tier } from "@/core/constants";
-import { cn, isTyping, TIER_LABELS } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
+import { addCircleAction, removeCircleAction, setTierAction, undoTierAction, updatePersonAction } from "@/app/actions";
 import { AddCircleInput } from "@/components/people/person-panel";
+import { useApp } from "@/components/shell/app-provider";
 import { CircleBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GENDERS, type Gender, type Tier } from "@/core/constants";
+import { cn, isTyping, TIER_LABELS } from "@/lib/utils";
 
 type UndoEntry =
   | { kind: "tier"; id: number }
@@ -51,7 +45,11 @@ export function Triage() {
         ...current.circles,
         ...(added[current.id] ?? [])
           .filter((n) => !current.circles.some((c) => c.name.toLowerCase() === n.toLowerCase()))
-          .map((n) => ({ id: -1, name: n, color: circles.find((c) => c.name.toLowerCase() === n.toLowerCase())?.color ?? "#94a3b8" })),
+          .map((n) => ({
+            id: -1,
+            name: n,
+            color: circles.find((c) => c.name.toLowerCase() === n.toLowerCase())?.color ?? "#94a3b8",
+          })),
       ]
     : [];
 

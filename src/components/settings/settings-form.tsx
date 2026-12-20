@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import { setCadenceAction, setWhatsAppAction } from "@/app/actions";
-import { TIERS } from "@/core/constants";
-import { PROMOTION_READY_SCORE, TIER_WEIGHT } from "@/core/health";
-import { DEFAULT_CADENCE, INTERACTION_POINTS, type Cadence } from "@/core/scoring";
-import { tierLabel } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
 import { Card } from "@/components/people/person-row";
+import { useApp } from "@/components/shell/app-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TIERS } from "@/core/constants";
+import { PROMOTION_READY_SCORE, TIER_WEIGHT } from "@/core/health";
+import { type Cadence, DEFAULT_CADENCE, INTERACTION_POINTS } from "@/core/scoring";
+import { tierLabel } from "@/lib/utils";
 
 export function SettingsForm() {
   const { cadence } = useApp();
@@ -39,8 +39,9 @@ export function SettingsForm() {
             }}
           >
             <p className="text-xs text-muted">
-              How often you want to be in touch, in days. Past this you're <span className="text-amber-400">overdue</span>,
-              past twice this <span className="text-red-400">at risk</span>. It's also the half-life of the strength score.
+              How often you want to be in touch, in days. Past this you're{" "}
+              <span className="text-amber-400">overdue</span>, past twice this{" "}
+              <span className="text-red-400">at risk</span>. It's also the half-life of the strength score.
             </p>
             {TIERS.map((t) => (
               <label key={t} className="flex items-center gap-3 text-sm">
@@ -88,8 +89,8 @@ export function SettingsForm() {
               {TIERS.map((t) => `T${t} ${TIER_WEIGHT[t]}`).join(", ")}). Never-contacted counts as 2× overdue.
             </li>
             <li>
-              <span className="text-foreground">Promotion progress</span> = strength ÷ the score needed for the next tier
-              (T1 {PROMOTION_READY_SCORE[1]}, T2 {PROMOTION_READY_SCORE[2]}). Potentials (T4) aim for T2.
+              <span className="text-foreground">Promotion progress</span> = strength ÷ the score needed for the next
+              tier (T1 {PROMOTION_READY_SCORE[1]}, T2 {PROMOTION_READY_SCORE[2]}). Potentials (T4) aim for T2.
             </li>
             <li>Untriaged people have no cadence; their strength halves every 90 days.</li>
           </ul>
@@ -127,16 +128,30 @@ function WhatsAppSettingsCard() {
         <label className="flex items-center gap-3">
           <span className="w-40">Default country code</span>
           <span className="text-muted">+</span>
-          <Input value={countryCode} onChange={(e) => (setCountryCode(e.target.value), setSaved(false))} className="w-20" />
+          <Input
+            value={countryCode}
+            onChange={(e) => {
+              setCountryCode(e.target.value);
+              setSaved(false);
+            }}
+            className="w-20"
+          />
           <span className="text-xs text-muted">for numbers saved without one</span>
         </label>
         <label className="flex items-center gap-3">
           <span className="w-40">Ping message</span>
-          <Input value={template} onChange={(e) => (setTemplate(e.target.value), setSaved(false))} className="flex-1" />
+          <Input
+            value={template}
+            onChange={(e) => {
+              setTemplate(e.target.value);
+              setSaved(false);
+            }}
+            className="flex-1"
+          />
         </label>
         <p className="text-xs text-muted">
-          <code>{"{name}"}</code> becomes the person's first name. The Ping button opens WhatsApp with this text; nothing is sent until
-          you press send there.
+          <code>{"{name}"}</code> becomes the person's first name. The Ping button opens WhatsApp with this text;
+          nothing is sent until you press send there.
         </p>
         <div className="flex items-center gap-2">
           <Button type="submit" disabled={!valid}>

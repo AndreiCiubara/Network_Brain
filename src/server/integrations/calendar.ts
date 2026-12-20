@@ -1,16 +1,26 @@
 // Calendar → interactions, always via a confirmation queue (never auto-committed).
 import { and, asc, eq, inArray } from "drizzle-orm";
-import type { DB } from "@/server/db";
-import { calendarCandidate, contactHandle, person, setting, type CalendarCandidate } from "@/server/db/schema";
 import type { InteractionKind } from "@/core/constants";
-import { listCalendarEvents, type Fetch } from "@/server/integrations/google";
+import type { DB } from "@/server/db";
+import { type CalendarCandidate, calendarCandidate, contactHandle, person, setting } from "@/server/db/schema";
+import { type Fetch, listCalendarEvents } from "@/server/integrations/google";
 import { aliasesFrom, logInteraction } from "@/server/repositories/people";
 
-export { matchCalendarEvents, suggestedKind, type CalendarPerson, type CandidateMatch } from "@/core/matching/calendar-match";
-import { matchCalendarEvents, type CalendarPerson, type CandidateMatch } from "@/core/matching/calendar-match";
+export {
+  type CalendarPerson,
+  type CandidateMatch,
+  matchCalendarEvents,
+  suggestedKind,
+} from "@/core/matching/calendar-match";
+
+import { type CalendarPerson, type CandidateMatch, matchCalendarEvents } from "@/core/matching/calendar-match";
 
 function calendarPeople(db: DB): CalendarPerson[] {
-  const people = db.select().from(person).all().filter((p) => !p.archivedAt);
+  const people = db
+    .select()
+    .from(person)
+    .all()
+    .filter((p) => !p.archivedAt);
   const emails = db.select().from(contactHandle).where(eq(contactHandle.kind, "email")).all();
   return people.map((p) => ({
     id: p.id,
@@ -27,12 +37,21 @@ export function queueCandidates(db: DB, matches: CandidateMatch[]): number {
 }
 
 export function pendingCandidates(db: DB): CalendarCandidate[] {
-  return db.select().from(calendarCandidate).where(eq(calendarCandidate.status, "pending")).orderBy(asc(calendarCandidate.date)).all();
+  return db
+    .select()
+    .from(calendarCandidate)
+    .where(eq(calendarCandidate.status, "pending"))
+    .orderBy(asc(calendarCandidate.date))
+    .all();
 }
 
 export function acceptCandidate(db: DB, id: number, kind: InteractionKind, personIds: number[]) {
   db.transaction((tx) => {
-    const c = tx.select().from(calendarCandidate).where(and(eq(calendarCandidate.id, id), eq(calendarCandidate.status, "pending"))).get();
+    const c = tx
+      .select()
+      .from(calendarCandidate)
+      .where(and(eq(calendarCandidate.id, id), eq(calendarCandidate.status, "pending")))
+      .get();
     if (!c || personIds.length === 0) return;
     logInteraction(tx as unknown as DB, { date: c.date, kind, note: c.title, personIds, source: "calendar" });
     tx.update(calendarCandidate).set({ status: "accepted" }).where(eq(calendarCandidate.id, id)).run();
@@ -40,7 +59,8 @@ export function acceptCandidate(db: DB, id: number, kind: InteractionKind, perso
 }
 
 export function rejectCandidates(db: DB, ids: number[]) {
-  if (ids.length) db.update(calendarCandidate).set({ status: "rejected" }).where(inArray(calendarCandidate.id, ids)).run();
+  if (ids.length)
+    db.update(calendarCandidate).set({ status: "rejected" }).where(inArray(calendarCandidate.id, ids)).run();
 }
 
 const SYNC_KEY = "calendar_last_sync";

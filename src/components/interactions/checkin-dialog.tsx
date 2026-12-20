@@ -3,11 +3,11 @@
 import { Copy, Sparkles } from "lucide-react";
 import * as React from "react";
 import { draftCheckInAction } from "@/app/actions";
-import type { PersonSummary } from "@/server/repositories/people";
 import { PingButton } from "@/components/interactions/ping-button";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/input";
+import type { PersonSummary } from "@/server/repositories/people";
 
 const LANGUAGES = ["English", "Italiano", "Română"];
 const LANG_KEY = "network-brain:draft-language";
@@ -41,7 +41,14 @@ export function CheckInDialog({ person }: { person: PersonSummary }) {
 
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={() => (setOpen(true), drafts.length || generate())}>
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={() => {
+          setOpen(true);
+          if (!drafts.length) generate();
+        }}
+      >
         <Sparkles className="h-3.5 w-3.5" /> Draft check-in
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -49,8 +56,8 @@ export function CheckInDialog({ person }: { person: PersonSummary }) {
           <div className="space-y-3">
             <DialogTitle className="text-base font-semibold">Check-in for {person.displayName}</DialogTitle>
             <DialogDescription className="text-xs text-muted">
-              Drafted by Claude from their first name, tier, time since contact, your last 3 notes and their interests. Nothing is sent
-              until you press send in WhatsApp.
+              Drafted by Claude from their first name, tier, time since contact, your last 3 notes and their interests.
+              Nothing is sent until you press send in WhatsApp.
             </DialogDescription>
             <div className="flex items-center gap-2">
               <Select value={language} onChange={(e) => setLanguage(e.target.value)} className="w-32 py-1">
@@ -69,6 +76,7 @@ export function CheckInDialog({ person }: { person: PersonSummary }) {
                 <div className="mt-2 flex gap-2">
                   <PingButton person={person} text={d} label="Open in WhatsApp" />
                   <button
+                    type="button"
                     onClick={() => navigator.clipboard?.writeText(d)}
                     className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-muted hover:text-foreground"
                   >

@@ -64,7 +64,11 @@ const tokenMatch = (x: string, y: string) =>
   x === y || (x.length >= 4 && y.length >= 4 && Math.abs(x.length - y.length) <= 1 && jaroWinkler(x, y) >= 0.93);
 
 /** How well `query` names `person`, with a short human reason. */
-export function scoreName(query: string, person: MatchablePerson, defaultCountryCode = "39"): { score: number; reason: string } {
+export function scoreName(
+  query: string,
+  person: MatchablePerson,
+  defaultCountryCode = "39",
+): { score: number; reason: string } {
   // Phone-number senders (unsaved WhatsApp contacts) match on the number itself.
   if (/^\+?[\d\s().-]{8,}$/.test(query.trim())) {
     const q = waNumber(query, defaultCountryCode);

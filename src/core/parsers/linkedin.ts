@@ -12,7 +12,7 @@ export interface LinkedInConnection {
   connectedOn: string | null;
 }
 
-const blank = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
+const blank = (v: string | undefined) => (v?.trim() ? v.trim() : null);
 
 /**
  * Parses LinkedIn's Connections.csv. The export starts with a "Notes:" preamble before
@@ -35,10 +35,10 @@ export function parseLinkedInConnections(text: string): LinkedInConnection[] {
         firstName,
         lastName,
         fullName: `${firstName} ${lastName}`.trim(),
-        url: blank(r["url"]),
+        url: blank(r.url),
         email: blank(r["email address"]),
-        company: blank(r["company"]),
-        position: blank(r["position"]),
+        company: blank(r.company),
+        position: blank(r.position),
         connectedOn: blank(r["connected on"]),
       };
     })

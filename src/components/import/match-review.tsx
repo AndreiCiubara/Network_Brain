@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import { applyMatchesAction } from "@/app/actions";
-import type { HandleKind } from "@/core/constants";
-import { matchName } from "@/core/matching/name-match";
-import { cn } from "@/lib/utils";
+import { PersonPicker, type PickerValue } from "@/components/import/person-picker";
 import { useApp } from "@/components/shell/app-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PersonPicker, type PickerValue } from "@/components/import/person-picker";
+import type { HandleKind } from "@/core/constants";
+import { matchName } from "@/core/matching/name-match";
+import { cn } from "@/lib/utils";
 
 export interface ImportRow {
   key: string;
@@ -43,7 +43,10 @@ export function MatchReview({ rows, source }: { rows: ImportRow[]; source: strin
     const next: Record<string, PickerValue> = {};
     for (const r of rows) {
       const m = matches.get(r.key)!;
-      next[r.key] = m.matches[0] && m.matches[0].score >= 0.9 && !m.ambiguous ? { type: "person", id: m.matches[0].person.id } : { type: "skip" };
+      next[r.key] =
+        m.matches[0] && m.matches[0].score >= 0.9 && !m.ambiguous
+          ? { type: "person", id: m.matches[0].person.id }
+          : { type: "skip" };
     }
     setChoice(next);
     setResult(null);
@@ -60,7 +63,8 @@ export function MatchReview({ rows, source }: { rows: ImportRow[]; source: strin
 
   const s = search.trim().toLowerCase();
   const visible = rows.filter(
-    (r) => (filter === "all" || status(r) === filter) && (!s || `${r.name} ${r.detail ?? ""}`.toLowerCase().includes(s)),
+    (r) =>
+      (filter === "all" || status(r) === filter) && (!s || `${r.name} ${r.detail ?? ""}`.toLowerCase().includes(s)),
   );
 
   const apply = async () => {
@@ -74,7 +78,9 @@ export function MatchReview({ rows, source }: { rows: ImportRow[]; source: strin
         return [];
       });
       const res = await applyMatchesAction(items);
-      setResult(`Updated ${res.updated}, created ${res.created}, added ${res.handlesAdded} contact handle${res.handlesAdded === 1 ? "" : "s"}.`);
+      setResult(
+        `Updated ${res.updated}, created ${res.created}, added ${res.handlesAdded} contact handle${res.handlesAdded === 1 ? "" : "s"}.`,
+      );
     } finally {
       setBusy(false);
     }
@@ -92,17 +98,26 @@ export function MatchReview({ rows, source }: { rows: ImportRow[]; source: strin
           ] as const
         ).map(([f, label]) => (
           <button
+            type="button"
             key={f}
             onClick={() => {
               setFilter(f);
               setShown(PAGE);
             }}
-            className={cn("rounded-md px-2.5 py-1 text-xs", filter === f ? "bg-accent/20 text-accent" : "text-muted hover:text-foreground")}
+            className={cn(
+              "rounded-md px-2.5 py-1 text-xs",
+              filter === f ? "bg-accent/20 text-accent" : "text-muted hover:text-foreground",
+            )}
           >
             {label} ({counts[f]})
           </button>
         ))}
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter…" className="ml-auto w-48 py-1" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter…"
+          className="ml-auto w-48 py-1"
+        />
       </div>
 
       <div className="divide-y divide-border/50">
@@ -126,7 +141,7 @@ export function MatchReview({ rows, source }: { rows: ImportRow[]; source: strin
         {visible.length === 0 && <p className="py-2 text-sm text-muted">Nothing here.</p>}
       </div>
       {visible.length > shown && (
-        <button onClick={() => setShown((n) => n + PAGE)} className="text-xs text-accent hover:underline">
+        <button type="button" onClick={() => setShown((n) => n + PAGE)} className="text-xs text-accent hover:underline">
           Show {Math.min(PAGE, visible.length - shown)} more
         </button>
       )}

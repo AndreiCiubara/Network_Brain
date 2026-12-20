@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseLinkedInConnections } from "@/core/parsers/linkedin";
 import { jaroWinkler, matchName, normalizeName, scoreName } from "@/core/matching/name-match";
+import { parseLinkedInConnections } from "@/core/parsers/linkedin";
 
 const people = [
   { id: 1, displayName: "Giovanni" },
@@ -61,8 +61,15 @@ describe("scoreName / matchName", () => {
   });
 
   it("matches saved-name aliases exactly", () => {
-    const withAlias = [{ id: 9, displayName: "Tudor", aliases: ["Tudor varu"] }, { id: 10, displayName: "Tudor Pop" }];
-    expect(matchName("Tudor Varu", withAlias).matches[0]).toMatchObject({ person: { id: 9 }, score: 1, reason: "same saved name" });
+    const withAlias = [
+      { id: 9, displayName: "Tudor", aliases: ["Tudor varu"] },
+      { id: 10, displayName: "Tudor Pop" },
+    ];
+    expect(matchName("Tudor Varu", withAlias).matches[0]).toMatchObject({
+      person: { id: 9 },
+      score: 1,
+      reason: "same saved name",
+    });
   });
 
   it("returns nothing below the threshold", () => {
@@ -71,7 +78,10 @@ describe("scoreName / matchName", () => {
     expect(matchName("Satya Nadella", [{ id: 1, displayName: "Sara Conti" }]).matches).toEqual([]);
     expect(matchName("Giovani", people).matches[0].person.id).toBe(1); // typo still matches
     // a shorter name is not a typo of a longer one
-    const vlads = [{ id: 1, displayName: "Vladut" }, { id: 2, displayName: "Vlad Iliescu" }];
+    const vlads = [
+      { id: 1, displayName: "Vladut" },
+      { id: 2, displayName: "Vlad Iliescu" },
+    ];
     expect(matchName("Vlad", vlads).matches.every((m) => m.score < 0.9)).toBe(true);
   });
 });

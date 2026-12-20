@@ -1,9 +1,9 @@
 "use client";
 
 import { MessageCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { fillTemplate, waLink, waNumber } from "@/core/parsers/whatsapp";
 import { useApp } from "@/components/shell/app-provider";
+import { fillTemplate, waLink, waNumber } from "@/core/parsers/whatsapp";
+import { cn } from "@/lib/utils";
 
 /** Opens WhatsApp (wa.me) with the message template prefilled, or `text` if given. */
 export function PingButton({

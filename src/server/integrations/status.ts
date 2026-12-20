@@ -1,5 +1,5 @@
 import type { DB } from "@/server/db";
-import { googleStatus, type GoogleStatus } from "@/server/integrations/google";
+import { type GoogleStatus, googleStatus } from "@/server/integrations/google";
 
 export interface Integrations {
   google: GoogleStatus;

@@ -1,7 +1,7 @@
 import { desc } from "drizzle-orm";
-import type { DB } from "@/server/db";
-import { weeklyReview, type WeeklyReview } from "@/server/db/schema";
 import { isoWeek } from "@/core/health";
+import type { DB } from "@/server/db";
+import { type WeeklyReview, weeklyReview } from "@/server/db/schema";
 
 export function listReviews(db: DB, limit = 52): WeeklyReview[] {
   return db.select().from(weeklyReview).orderBy(desc(weeklyReview.id)).limit(limit).all();

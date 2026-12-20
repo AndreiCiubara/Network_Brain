@@ -1,5 +1,4 @@
 import { MetricsView } from "@/components/metrics/metrics-view";
-import { getDb } from "@/server/db";
 import {
   circleDiversity,
   circleShare,
@@ -11,9 +10,11 @@ import {
   promotionsAndDemotions,
   tierCountsOverTime,
 } from "@/core/metrics";
+import { getDb } from "@/server/db";
 import { loadMetricsData } from "@/server/repositories/metrics";
 
-const isoDaysAgo = (today: Date, days: number) => new Date(today.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+const isoDaysAgo = (today: Date, days: number) =>
+  new Date(today.getTime() - days * 86_400_000).toISOString().slice(0, 10);
 
 export default function MetricsPage() {
   const today = new Date();

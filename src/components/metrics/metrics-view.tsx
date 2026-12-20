@@ -1,7 +1,30 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { axisProps, barProps, C, ChartCard, gridProps, monthLabel, ROUND_RIGHT, ROUND_TOP, TooltipBox, weekLabel, type Series } from "@/components/charts/chart-kit";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  axisProps,
+  barProps,
+  C,
+  ChartCard,
+  gridProps,
+  monthLabel,
+  ROUND_RIGHT,
+  ROUND_TOP,
+  type Series,
+  TooltipBox,
+  weekLabel,
+} from "@/components/charts/chart-kit";
 import type { TierCounts } from "@/core/metrics";
 import { cn } from "@/lib/utils";
 
@@ -41,14 +64,21 @@ const PROMO_SERIES: Series[] = [
 
 export function MetricsView(p: MetricsProps) {
   const lastTier = p.tiers.at(-1)!;
-  const topTierKey = [...TIER_SERIES].reverse().find((s) => p.tiers.some((r) => r[s.key as keyof TierCounts] as number))?.key;
+  const topTierKey = [...TIER_SERIES]
+    .reverse()
+    .find((s) => p.tiers.some((r) => r[s.key as keyof TierCounts] as number))?.key;
   const topKindKey = [...KIND_SERIES].reverse().find((s) => p.perWeek.some((r) => r[s.key as "groups"]))?.key;
 
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl space-y-4 p-4 md:p-6">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Tier 1 people" value={p.stats.tier1} delta={p.stats.tier1 - p.stats.tier1Before} deltaLabel="vs 3 months ago" />
+          <Stat
+            label="Tier 1 people"
+            value={p.stats.tier1}
+            delta={p.stats.tier1 - p.stats.tier1Before}
+            deltaLabel="vs 3 months ago"
+          />
           <Stat label="People in the network" value={p.stats.people} />
           <Stat
             label="Interactions, last 30 days"
@@ -74,9 +104,21 @@ export function MetricsView(p: MetricsProps) {
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="month" tickFormatter={(m) => monthLabel(m)} {...axisProps} />
                 <YAxis allowDecimals={false} {...axisProps} />
-                <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} content={(t) => <TooltipBox {...t} series={TIER_SERIES} labelFormat={(l) => monthLabel(String(l), true)} />} />
+                <Tooltip
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                  content={(t) => (
+                    <TooltipBox {...t} series={TIER_SERIES} labelFormat={(l) => monthLabel(String(l), true)} />
+                  )}
+                />
                 {TIER_SERIES.map((s) => (
-                  <Bar key={s.key} dataKey={s.key} stackId="tiers" fill={s.color} {...barProps} radius={s.key === topTierKey ? ROUND_TOP : 0} />
+                  <Bar
+                    key={s.key}
+                    dataKey={s.key}
+                    stackId="tiers"
+                    fill={s.color}
+                    {...barProps}
+                    radius={s.key === topTierKey ? ROUND_TOP : 0}
+                  />
                 ))}
               </BarChart>
             </ResponsiveContainer>
@@ -86,7 +128,10 @@ export function MetricsView(p: MetricsProps) {
             title="Promotions vs demotions"
             subtitle="Moves between tiers per quarter (triage not counted)"
             series={PROMO_SERIES}
-            table={{ columns: ["Quarter", "Promotions", "Demotions"], rows: p.promotions.map((r) => [r.quarter, r.promotions, -r.demotions]) }}
+            table={{
+              columns: ["Quarter", "Promotions", "Demotions"],
+              rows: p.promotions.map((r) => [r.quarter, r.promotions, -r.demotions]),
+            }}
           >
             <ResponsiveContainer>
               <BarChart data={p.promotions} stackOffset="sign" margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
@@ -94,7 +139,10 @@ export function MetricsView(p: MetricsProps) {
                 <XAxis dataKey="quarter" tickFormatter={(q) => q.replace("-", " ")} {...axisProps} />
                 <YAxis allowDecimals={false} tickFormatter={(v) => String(Math.abs(v))} {...axisProps} />
                 <ReferenceLine y={0} stroke={C.axis} />
-                <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} content={(t) => <TooltipBox {...t} series={PROMO_SERIES} />} />
+                <Tooltip
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                  content={(t) => <TooltipBox {...t} series={PROMO_SERIES} />}
+                />
                 <Bar dataKey="promotions" stackId="d" fill={C.pos} {...barProps} radius={ROUND_TOP} />
                 <Bar dataKey="demotions" stackId="d" fill={C.neg} {...barProps} radius={[0, 0, 4, 4]} />
               </BarChart>
@@ -105,16 +153,29 @@ export function MetricsView(p: MetricsProps) {
             title="Interactions per week"
             subtitle="Last 16 weeks"
             series={KIND_SERIES}
-            table={{ columns: ["Week", ...KIND_SERIES.map((s) => s.label)], rows: p.perWeek.map((r) => [r.week, r.inPerson, r.groups, r.messages]) }}
+            table={{
+              columns: ["Week", ...KIND_SERIES.map((s) => s.label)],
+              rows: p.perWeek.map((r) => [r.week, r.inPerson, r.groups, r.messages]),
+            }}
           >
             <ResponsiveContainer>
               <BarChart data={p.perWeek} margin={{ top: 4, right: 4, left: -16, bottom: 0 }}>
                 <CartesianGrid {...gridProps} />
                 <XAxis dataKey="week" tickFormatter={weekLabel} {...axisProps} interval="preserveStartEnd" />
                 <YAxis allowDecimals={false} {...axisProps} />
-                <Tooltip cursor={{ fill: "rgba(255,255,255,0.04)" }} content={(t) => <TooltipBox {...t} series={KIND_SERIES} />} />
+                <Tooltip
+                  cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                  content={(t) => <TooltipBox {...t} series={KIND_SERIES} />}
+                />
                 {KIND_SERIES.map((s) => (
-                  <Bar key={s.key} dataKey={s.key} stackId="k" fill={s.color} {...barProps} radius={s.key === topKindKey ? ROUND_TOP : 0} />
+                  <Bar
+                    key={s.key}
+                    dataKey={s.key}
+                    stackId="k"
+                    fill={s.color}
+                    {...barProps}
+                    radius={s.key === topKindKey ? ROUND_TOP : 0}
+                  />
                 ))}
               </BarChart>
             </ResponsiveContainer>
@@ -123,7 +184,10 @@ export function MetricsView(p: MetricsProps) {
           <ChartCard
             title="New people per month"
             subtitle="By the date they were added"
-            table={{ columns: ["Month", "New people"], rows: p.newPeople.map((r) => [monthLabel(r.month, true), r.people]) }}
+            table={{
+              columns: ["Month", "New people"],
+              rows: p.newPeople.map((r) => [monthLabel(r.month, true), r.people]),
+            }}
           >
             <ResponsiveContainer>
               <BarChart data={p.newPeople} margin={{ top: 16, right: 4, left: -16, bottom: 0 }}>
@@ -132,7 +196,13 @@ export function MetricsView(p: MetricsProps) {
                 <YAxis allowDecimals={false} {...axisProps} />
                 <Tooltip
                   cursor={{ fill: "rgba(255,255,255,0.04)" }}
-                  content={(t) => <TooltipBox {...t} series={[{ key: "people", label: "New people", color: C.s1 }]} labelFormat={(l) => monthLabel(String(l), true)} />}
+                  content={(t) => (
+                    <TooltipBox
+                      {...t}
+                      series={[{ key: "people", label: "New people", color: C.s1 }]}
+                      labelFormat={(l) => monthLabel(String(l), true)}
+                    />
+                  )}
                 />
                 <Bar dataKey="people" fill={C.s1} {...barProps} radius={ROUND_TOP} />
               </BarChart>
@@ -155,7 +225,12 @@ export function MetricsView(p: MetricsProps) {
                 <Tooltip
                   cursor={{ stroke: C.axis }}
                   content={(t) => (
-                    <TooltipBox {...t} series={[{ key: "effectiveCircles", label: "Effective circles", color: C.s1 }]} format={(v) => v.toFixed(1)} labelFormat={(l) => monthLabel(String(l), true)} />
+                    <TooltipBox
+                      {...t}
+                      series={[{ key: "effectiveCircles", label: "Effective circles", color: C.s1 }]}
+                      format={(v) => v.toFixed(1)}
+                      labelFormat={(l) => monthLabel(String(l), true)}
+                    />
                   )}
                 />
                 <Line
@@ -174,26 +249,44 @@ export function MetricsView(p: MetricsProps) {
           <ChartCard
             title="Where your time went"
             subtitle="Share of interactions by circle, last 90 days"
-            table={{ columns: ["Circle", "Interactions", "Share"], rows: p.share.map((r) => [r.circle, r.count, `${Math.round(r.share * 100)}%`]) }}
+            table={{
+              columns: ["Circle", "Interactions", "Share"],
+              rows: p.share.map((r) => [r.circle, r.count, `${Math.round(r.share * 100)}%`]),
+            }}
           >
             {p.share.length === 0 ? (
               <Empty>No interactions in the last 90 days.</Empty>
             ) : (
               <ResponsiveContainer>
-                <BarChart data={p.share.slice(0, 8)} layout="vertical" margin={{ top: 0, right: 36, left: 8, bottom: 0 }}>
+                <BarChart
+                  data={p.share.slice(0, 8)}
+                  layout="vertical"
+                  margin={{ top: 0, right: 36, left: 8, bottom: 0 }}
+                >
                   <CartesianGrid {...gridProps} vertical horizontal={false} />
                   <XAxis type="number" tickFormatter={(v) => `${Math.round(v * 100)}%`} {...axisProps} />
                   <YAxis type="category" dataKey="circle" width={90} {...axisProps} />
                   <Tooltip
                     cursor={{ fill: "rgba(255,255,255,0.04)" }}
-                    content={(t) => <TooltipBox {...t} series={[{ key: "share", label: "Share", color: C.s1 }]} format={(v) => `${Math.round(v * 100)}%`} />}
+                    content={(t) => (
+                      <TooltipBox
+                        {...t}
+                        series={[{ key: "share", label: "Share", color: C.s1 }]}
+                        format={(v) => `${Math.round(v * 100)}%`}
+                      />
+                    )}
                   />
                   <Bar
                     dataKey="share"
                     fill={C.s1}
                     {...barProps}
                     radius={ROUND_RIGHT}
-                    label={{ position: "right", fill: "var(--viz-ink-2)", fontSize: 11, formatter: (v: unknown) => `${Math.round(Number(v) * 100)}%` }}
+                    label={{
+                      position: "right",
+                      fill: "var(--viz-ink-2)",
+                      fontSize: 11,
+                      formatter: (v: unknown) => `${Math.round(Number(v) * 100)}%`,
+                    }}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -205,7 +298,19 @@ export function MetricsView(p: MetricsProps) {
   );
 }
 
-function Stat({ label, value, delta, deltaLabel, hint }: { label: string; value: number; delta?: number; deltaLabel?: string; hint?: string }) {
+function Stat({
+  label,
+  value,
+  delta,
+  deltaLabel,
+  hint,
+}: {
+  label: string;
+  value: number;
+  delta?: number;
+  deltaLabel?: string;
+  hint?: string;
+}) {
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
       <div className="text-xs text-muted">{label}</div>

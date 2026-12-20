@@ -2,7 +2,7 @@
 import type { Tier } from "@/core/constants";
 import type { Adjacency } from "@/core/graph";
 import { pingPriority } from "@/core/health";
-import { DEFAULT_CADENCE, type Cadence } from "@/core/scoring";
+import { type Cadence, DEFAULT_CADENCE } from "@/core/scoring";
 
 export interface InviteCandidate {
   id: number;
@@ -62,7 +62,12 @@ export function suggestInvitees(
       const knows = group.filter((id) => adj.get(p.id)?.has(id));
       if (knows.length) {
         score += 1.5 * Math.min(knows.length, 3);
-        reasons.push(`knows ${knows.slice(0, 3).map((id) => byId.get(id)?.displayName).join(", ")}`);
+        reasons.push(
+          `knows ${knows
+            .slice(0, 3)
+            .map((id) => byId.get(id)?.displayName)
+            .join(", ")}`,
+        );
       }
 
       const fresh = p.circles.filter((c) => !groupCircles.has(c.id));
@@ -71,7 +76,11 @@ export function suggestInvitees(
         reasons.push(`brings in ${fresh.map((c) => c.name).join(", ")}`);
       }
 
-      if (!best || score > best.score + 1e-9 || (Math.abs(score - best.score) < 1e-9 && p.displayName < byId.get(best.id)!.displayName)) {
+      if (
+        !best ||
+        score > best.score + 1e-9 ||
+        (Math.abs(score - best.score) < 1e-9 && p.displayName < byId.get(best.id)!.displayName)
+      ) {
         best = { id: p.id, score, reasons };
         bestIdx = idx;
       }

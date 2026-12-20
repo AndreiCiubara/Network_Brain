@@ -1,14 +1,15 @@
 import { and, eq, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
-import type { DB } from "@/server/db";
-import { introDismissal, person, relationship, type Relationship } from "@/server/db/schema";
 import type { RelationshipKind } from "@/core/constants";
 import { pairKey } from "@/core/graph";
+import type { DB } from "@/server/db";
+import { introDismissal, person, type Relationship, relationship } from "@/server/db/schema";
 
 /** Pairs are always stored low id first, so (a, b) and (b, a) are the same edge. */
 const ordered = (a: number, b: number) => (a < b ? [a, b] : [b, a]) as [number, number];
 
 export { MAX_GROUP_SIZE } from "@/core/constants";
+
 import { MAX_GROUP_SIZE } from "@/core/constants";
 
 export interface PersonRelationship {
@@ -57,19 +58,36 @@ export function relationshipsFor(db: DB, personId: number): PersonRelationship[]
   return rows
     .map((r) => {
       const otherId = r.personAId === personId ? r.personBId : r.personAId;
-      return { id: r.id, otherId, otherName: names.get(otherId) ?? "?", kind: r.kind, strength: r.strength, note: r.note };
+      return {
+        id: r.id,
+        otherId,
+        otherName: names.get(otherId) ?? "?",
+        kind: r.kind,
+        strength: r.strength,
+        note: r.note,
+      };
     })
     .sort((x, y) => y.strength - x.strength || x.otherName.localeCompare(y.otherName));
 }
 
 /** Connects `personId` to each of `otherIds`. Existing edges are left as they are. Returns edges created. */
-export function connect(db: DB, personId: number, otherIds: number[], kind: RelationshipKind = "friends", strength = 2): number {
+export function connect(
+  db: DB,
+  personId: number,
+  otherIds: number[],
+  kind: RelationshipKind = "friends",
+  strength = 2,
+): number {
   return db.transaction((tx) => {
     let created = 0;
     for (const other of new Set(otherIds)) {
       if (other === personId) continue;
       const [a, b] = ordered(personId, other);
-      const r = tx.insert(relationship).values({ personAId: a, personBId: b, kind, strength }).onConflictDoNothing().run();
+      const r = tx
+        .insert(relationship)
+        .values({ personAId: a, personBId: b, kind, strength })
+        .onConflictDoNothing()
+        .run();
       created += r.changes;
     }
     return created;
@@ -85,7 +103,11 @@ export function connectGroup(db: DB, ids: number[], kind: RelationshipKind = "fr
     for (let i = 0; i < unique.length; i++) {
       for (let j = i + 1; j < unique.length; j++) {
         const [a, b] = ordered(unique[i], unique[j]);
-        created += tx.insert(relationship).values({ personAId: a, personBId: b, kind }).onConflictDoNothing().run().changes;
+        created += tx
+          .insert(relationship)
+          .values({ personAId: a, personBId: b, kind })
+          .onConflictDoNothing()
+          .run().changes;
       }
     }
     return created;

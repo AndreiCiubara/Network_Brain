@@ -44,8 +44,10 @@ async function structured<T extends z.ZodType>(
     return response.parsed_output;
   } catch (e) {
     if (e instanceof ClaudeError) throw e;
-    if (e instanceof Anthropic.AuthenticationError) throw new ClaudeError("ANTHROPIC_API_KEY was rejected. Check .env.local.");
-    if (e instanceof Anthropic.RateLimitError) throw new ClaudeError("Rate limited by the Anthropic API. Try again in a minute.");
+    if (e instanceof Anthropic.AuthenticationError)
+      throw new ClaudeError("ANTHROPIC_API_KEY was rejected. Check .env.local.");
+    if (e instanceof Anthropic.RateLimitError)
+      throw new ClaudeError("Rate limited by the Anthropic API. Try again in a minute.");
     if (e instanceof Anthropic.APIConnectionError) throw new ClaudeError("Couldn't reach the Anthropic API.");
     if (e instanceof Anthropic.APIError) throw new ClaudeError(`Anthropic API error ${e.status}: ${e.message}`);
     throw e;
@@ -86,16 +88,27 @@ export async function draftCheckIn(client: ClaudeClient, ctx: CheckInContext): P
       "no sign-off. Never invent facts that aren't in the notes. If it's been a long time, acknowledge it lightly.",
     lines.join("\n"),
   );
-  return out.drafts.map((d) => d.trim()).filter(Boolean).slice(0, 3);
+  return out.drafts
+    .map((d) => d.trim())
+    .filter(Boolean)
+    .slice(0, 3);
 }
 
 // ---------- 2. free-text note → interaction ----------
 
 const parsedNoteSchema = z.object({
-  people: z.array(z.string()).describe("Names of the people I met or talked to, exactly as written in the note. Exclude me."),
-  kind: z.enum(INTERACTION_KINDS).describe("one_on_one = just me and one person in person; group = several people; call; message; event = an organised event; other"),
+  people: z
+    .array(z.string())
+    .describe("Names of the people I met or talked to, exactly as written in the note. Exclude me."),
+  kind: z
+    .enum(INTERACTION_KINDS)
+    .describe(
+      "one_on_one = just me and one person in person; group = several people; call; message; event = an organised event; other",
+    ),
   date: z.string().describe("YYYY-MM-DD, resolved against today's date; today if not stated"),
-  note: z.string().describe("A short, factual log note in my voice, keeping useful details (topics, plans, how they're doing)"),
+  note: z
+    .string()
+    .describe("A short, factual log note in my voice, keeping useful details (topics, plans, how they're doing)"),
   location: z.string().nullable().describe("Place if mentioned, else null"),
 });
 export type ParsedNote = z.infer<typeof parsedNoteSchema>;

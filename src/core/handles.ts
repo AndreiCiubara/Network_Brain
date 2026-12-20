@@ -3,7 +3,12 @@ import type { HandleKind } from "@/core/constants";
 import { waLink, waNumber } from "@/core/parsers/whatsapp";
 
 const stripAt = (v: string) => v.trim().replace(/^@/, "");
-const lastPathPart = (v: string) => v.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop() ?? v;
+const lastPathPart = (v: string) =>
+  v
+    .replace(/[?#].*$/, "")
+    .replace(/\/+$/, "")
+    .split("/")
+    .pop() ?? v;
 
 /** A URL that opens this handle (profile, chat, mail, call), or null if it can't be linked. */
 export function handleUrl(kind: HandleKind, value: string, defaultCountryCode = "39"): string | null {

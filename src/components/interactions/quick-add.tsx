@@ -1,15 +1,15 @@
 "use client";
 
 import { Command } from "cmdk";
-import * as React from "react";
 import { Sparkles } from "lucide-react";
+import * as React from "react";
 import { createPersonAction, logInteractionAction, parseNoteAction } from "@/app/actions";
-import { INTERACTION_KINDS, type InteractionKind } from "@/core/constants";
-import { cn, todayIso, tierLabel, searchPeople } from "@/lib/utils";
 import { useApp } from "@/components/shell/app-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { Input, Textarea, inputClass } from "@/components/ui/input";
+import { Input, inputClass, Textarea } from "@/components/ui/input";
+import { INTERACTION_KINDS, type InteractionKind } from "@/core/constants";
+import { cn, searchPeople, tierLabel, todayIso } from "@/lib/utils";
 
 export type QuickAddMode = "root" | "log";
 
@@ -68,7 +68,10 @@ function RootMenu({ onClose, onLog }: { onClose: () => void; onLog: () => void }
           </Item>
         )}
         {matches.length > 0 && (
-          <Command.Group heading="People" className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted">
+          <Command.Group
+            heading="People"
+            className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-muted"
+          >
             {matches.map((p) => (
               <Item
                 key={p.id}
@@ -122,7 +125,9 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
   const { people, peopleById, integrations } = useApp();
   const [ids, setIds] = React.useState<number[]>(initialIds);
   const [location, setLocation] = React.useState<string | null>(null);
-  const [unresolved, setUnresolved] = React.useState<{ name: string; candidates: { id: number; name: string }[] }[]>([]);
+  const [unresolved, setUnresolved] = React.useState<{ name: string; candidates: { id: number; name: string }[] }[]>(
+    [],
+  );
   const [search, setSearch] = React.useState("");
   const [highlight, setHighlight] = React.useState(0);
   const [kind, setKind] = React.useState<InteractionKind>("one_on_one");
@@ -131,7 +136,15 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
 
-  const matches = React.useMemo(() => searchPeople(people.filter((p) => !ids.includes(p.id)), search, 6), [people, ids, search]);
+  const matches = React.useMemo(
+    () =>
+      searchPeople(
+        people.filter((p) => !ids.includes(p.id)),
+        search,
+        6,
+      ),
+    [people, ids, search],
+  );
 
   const add = (id: number) => {
     setIds((x) => [...x, id]);
@@ -200,8 +213,14 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
                   {c.name}
                 </button>
               ))}
-              <span className="text-muted">{u.candidates.length ? "or search below" : "search below or add them first"}</span>
-              <button type="button" onClick={() => setUnresolved((x) => x.filter((y) => y.name !== u.name))} className="ml-auto text-muted">
+              <span className="text-muted">
+                {u.candidates.length ? "or search below" : "search below or add them first"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setUnresolved((x) => x.filter((y) => y.name !== u.name))}
+                className="ml-auto text-muted"
+              >
                 ×
               </button>
             </div>
@@ -209,7 +228,12 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
         </div>
       )}
 
-      <div className={cn(inputClass, "flex flex-wrap items-center gap-1.5 focus-within:ring-2 focus-within:ring-accent/60")}>
+      <div
+        className={cn(
+          inputClass,
+          "flex flex-wrap items-center gap-1.5 focus-within:ring-2 focus-within:ring-accent/60",
+        )}
+      >
         {ids.map((id) => (
           <span key={id} className="flex items-center gap-1 rounded-full bg-accent/20 px-2 py-0.5 text-xs text-accent">
             {peopleById.get(id)?.displayName ?? `#${id}`}
@@ -219,6 +243,7 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
           </span>
         ))}
         <input
+          // biome-ignore lint/a11y/noAutofocus: the quick-add dialog exists to start typing a name at once
           autoFocus={initialIds.length === 0}
           value={search}
           onChange={(e) => {
@@ -226,9 +251,13 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
             setHighlight(0);
           }}
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown") (e.preventDefault(), setHighlight((h) => Math.min(h + 1, matches.length - 1)));
-            else if (e.key === "ArrowUp") (e.preventDefault(), setHighlight((h) => Math.max(h - 1, 0)));
-            else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && matches[highlight]) {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setHighlight((h) => Math.min(h + 1, matches.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setHighlight((h) => Math.max(h - 1, 0));
+            } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey && matches[highlight]) {
               e.preventDefault();
               add(matches[highlight].id);
             } else if (e.key === "Backspace" && !search && ids.length) setIds((x) => x.slice(0, -1));
@@ -242,7 +271,10 @@ function LogInteractionForm({ initialIds, onDone }: { initialIds: number[]; onDo
           {matches.map((p, i) => (
             <li
               key={p.id}
-              onMouseDown={(e) => (e.preventDefault(), add(p.id))}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                add(p.id);
+              }}
               className={cn("cursor-pointer px-3 py-1.5", i === highlight && "bg-border")}
             >
               {p.displayName}
@@ -310,7 +342,11 @@ function FromNote({ onParsed }: { onParsed: (r: Parsed) => void }) {
   const [error, setError] = React.useState<string | null>(null);
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="ml-auto inline-flex items-center gap-1 text-xs text-accent hover:underline">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="ml-auto inline-flex items-center gap-1 text-xs text-accent hover:underline"
+      >
         <Sparkles className="h-3.5 w-3.5" /> From a note
       </button>
     );
@@ -323,7 +359,9 @@ function FromNote({ onParsed }: { onParsed: (r: Parsed) => void }) {
         rows={3}
         placeholder="coffee with Tudor and Vlad yesterday, Tudor stressed about exams"
       />
-      <p className="text-[11px] text-muted">Only this text and today's date go to Claude. Names are matched to people on your machine.</p>
+      <p className="text-[11px] text-muted">
+        Only this text and today's date go to Claude. Names are matched to people on your machine.
+      </p>
       {error && <p className="text-xs text-red-400">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>

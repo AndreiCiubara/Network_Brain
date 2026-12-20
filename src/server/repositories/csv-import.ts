@@ -1,5 +1,5 @@
-import Papa from "papaparse";
 import { sql } from "drizzle-orm";
+import Papa from "papaparse";
 import { z } from "zod";
 import type { DB } from "@/server/db";
 import { person, personCircle, tierChangeLog } from "@/server/db/schema";
@@ -47,11 +47,12 @@ export function parsePeopleCsv(text: string): ParseResult {
   });
   const rows: CsvRow[] = [];
   const errors: ParseResult["errors"] = [];
-  parsed.errors.forEach((e) => errors.push({ line: (e.row ?? 0) + 2, message: e.message }));
+  for (const e of parsed.errors) errors.push({ line: (e.row ?? 0) + 2, message: e.message });
   parsed.data.forEach((raw, i) => {
     const r = csvRowSchema.safeParse(raw);
     if (r.success) rows.push(r.data);
-    else errors.push({ line: i + 2, message: r.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ") });
+    else
+      errors.push({ line: i + 2, message: r.error.issues.map((x) => `${x.path.join(".")}: ${x.message}`).join("; ") });
   });
   return { rows, errors };
 }
@@ -101,7 +102,9 @@ export function importPeople(db: DB, rows: CsvRow[]): ImportResult {
         .returning()
         .get();
       if (row.tier != null) {
-        t.insert(tierChangeLog).values({ personId: p.id, fromTier: null, toTier: row.tier, reason: "seed import" }).run();
+        t.insert(tierChangeLog)
+          .values({ personId: p.id, fromTier: null, toTier: row.tier, reason: "seed import" })
+          .run();
       }
       for (const name of row.circles) {
         const c = ensureCircleTracked(t, name, result);

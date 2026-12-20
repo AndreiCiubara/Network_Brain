@@ -29,7 +29,13 @@ export function ScheduleDialog({
   const [busy, setBusy] = React.useState(false);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => (onOpenChange(o), setStatus(null))}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        onOpenChange(o);
+        setStatus(null);
+      }}
+    >
       <DialogContent className="max-w-md">
         <form
           className="space-y-3"
@@ -44,7 +50,11 @@ export function ScheduleDialog({
                 timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 invite,
               });
-              setStatus(r.ok ? { ok: true, text: "Added to your Google Calendar.", link: r.value.htmlLink } : { ok: false, text: r.error });
+              setStatus(
+                r.ok
+                  ? { ok: true, text: "Added to your Google Calendar.", link: r.value.htmlLink }
+                  : { ok: false, text: r.error },
+              );
             } catch (err) {
               setStatus({ ok: false, text: err instanceof Error ? err.message : String(err) });
             } finally {
@@ -54,8 +64,8 @@ export function ScheduleDialog({
         >
           <DialogTitle className="text-base font-semibold">1:1 with {person.displayName}</DialogTitle>
           <DialogDescription className="text-sm text-muted">
-            Creates “1:1 with {person.displayName}” on your Google Calendar. It's logged as an interaction once you confirm it after a
-            calendar sync.
+            Creates “1:1 with {person.displayName}” on your Google Calendar. It's logged as an interaction once you
+            confirm it after a calendar sync.
           </DialogDescription>
           <div className="flex gap-2">
             <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -73,7 +83,12 @@ export function ScheduleDialog({
             </select>
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={invite} disabled={!person.email} onChange={(e) => setInvite(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={invite}
+              disabled={!person.email}
+              onChange={(e) => setInvite(e.target.checked)}
+            />
             {person.email ? `Email an invite to ${person.email}` : "No email saved, so no invite will be sent"}
           </label>
           {status && (

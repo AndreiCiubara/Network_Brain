@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { type Cadence, DEFAULT_CADENCE } from "@/core/scoring";
 import type { DB } from "@/server/db";
 import { setting } from "@/server/db/schema";
-import { DEFAULT_CADENCE, type Cadence } from "@/core/scoring";
 
 const days = z.number().int().min(1).max(3650);
 export const cadenceSchema = z.object({ 1: days, 2: days, 3: days, 4: days });
@@ -15,7 +15,10 @@ export function getCadence(db: DB): Cadence {
 
 export function setCadence(db: DB, cadence: Cadence) {
   const value = cadenceSchema.parse(cadence);
-  db.insert(setting).values({ key: "cadence", value }).onConflictDoUpdate({ target: setting.key, set: { value } }).run();
+  db.insert(setting)
+    .values({ key: "cadence", value })
+    .onConflictDoUpdate({ target: setting.key, set: { value } })
+    .run();
 }
 
 export const whatsappSchema = z.object({
@@ -33,5 +36,8 @@ export function getWhatsApp(db: DB): WhatsAppSettings {
 
 export function setWhatsApp(db: DB, value: WhatsAppSettings) {
   const v = whatsappSchema.parse(value);
-  db.insert(setting).values({ key: "whatsapp", value: v }).onConflictDoUpdate({ target: setting.key, set: { value: v } }).run();
+  db.insert(setting)
+    .values({ key: "whatsapp", value: v })
+    .onConflictDoUpdate({ target: setting.key, set: { value: v } })
+    .run();
 }

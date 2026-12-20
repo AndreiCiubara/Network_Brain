@@ -1,12 +1,13 @@
 // Builds the minimal context sent to Claude. Kept separate (and tested) because this is
 // the privacy boundary: whatever these functions return is all that leaves the machine.
-import type { CheckInContext, PseudonymousCandidate } from "@/server/integrations/claude";
+
 import type { Tier } from "@/core/constants";
-import { suggestInvitees, type InviteCandidate } from "@/core/invitees";
 import type { Adjacency } from "@/core/graph";
-import type { PersonDetail } from "@/server/repositories/people";
-import { daysBetween } from "@/core/scoring";
+import { type InviteCandidate, suggestInvitees } from "@/core/invitees";
 import { firstName } from "@/core/parsers/whatsapp";
+import { daysBetween } from "@/core/scoring";
+import type { CheckInContext, PseudonymousCandidate } from "@/server/integrations/claude";
+import type { PersonDetail } from "@/server/repositories/people";
 
 const CLOSENESS: Record<Tier, string> = {
   1: "close friend",

@@ -1,16 +1,20 @@
 import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  integer,
-  primaryKey,
-  sqliteTable,
-  text,
-  uniqueIndex,
-} from "drizzle-orm/sqlite-core";
+import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export * from "@/core/constants";
-import { CANDIDATE_STATUSES, EVENT_STATUSES, OPPORTUNITY_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INTERACTION_SOURCES, INVITEE_STATUSES, RELATIONSHIP_KINDS, type Tier } from "@/core/constants";
+
+import {
+  CANDIDATE_STATUSES,
+  EVENT_STATUSES,
+  GENDERS,
+  HANDLE_KINDS,
+  INTERACTION_KINDS,
+  INTERACTION_SOURCES,
+  INVITEE_STATUSES,
+  OPPORTUNITY_STATUSES,
+  RELATIONSHIP_KINDS,
+  type Tier,
+} from "@/core/constants";
 
 const now = () => new Date().toISOString();
 
@@ -31,9 +35,7 @@ export const person = sqliteTable(
     description: text("description"),
     interests: text("interests", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
     isFamily: integer("is_family", { mode: "boolean" }).notNull().default(false),
-    isPromotionCandidate: integer("is_promotion_candidate", { mode: "boolean" })
-      .notNull()
-      .default(false),
+    isPromotionCandidate: integer("is_promotion_candidate", { mode: "boolean" }).notNull().default(false),
     createdAt: text("created_at").notNull().$defaultFn(now),
     updatedAt: text("updated_at").notNull().$defaultFn(now),
     archivedAt: text("archived_at"),

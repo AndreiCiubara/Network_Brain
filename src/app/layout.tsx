@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { AppProvider } from "@/components/shell/app-provider";
 import { Nav } from "@/components/shell/nav";
-import { getDb } from "@/server/db";
-import { listCircles, listPeople } from "@/server/repositories/people";
 import { isoWeek } from "@/core/health";
-import { listReviews } from "@/server/repositories/review";
+import { getDb } from "@/server/db";
 import { integrationStatus } from "@/server/integrations/status";
+import { listCircles, listPeople } from "@/server/repositories/people";
+import { listReviews } from "@/server/repositories/review";
 import { getCadence, getWhatsApp } from "@/server/repositories/settings";
 import "./globals.css";
 
@@ -19,7 +19,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="dark">
       <body className="flex h-dvh flex-col overflow-hidden antialiased">
-        <AppProvider people={listPeople(db, new Date(), cadence)} circles={listCircles(db)} cadence={cadence} whatsapp={getWhatsApp(db)} integrations={integrationStatus(db)}>
+        <AppProvider
+          people={listPeople(db, new Date(), cadence)}
+          circles={listCircles(db)}
+          cadence={cadence}
+          whatsapp={getWhatsApp(db)}
+          integrations={integrationStatus(db)}
+        >
           <Nav reviewDue={reviewDue} />
           <main className="min-h-0 flex-1">{children}</main>
         </AppProvider>

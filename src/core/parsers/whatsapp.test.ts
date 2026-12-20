@@ -18,7 +18,9 @@ describe("waNumber / waLink", () => {
 
   it("builds wa.me links with encoded text", () => {
     expect(waLink("393331234567")).toBe("https://wa.me/393331234567");
-    expect(waLink("393331234567", "Ciao Tudor! Come va?")).toBe("https://wa.me/393331234567?text=Ciao%20Tudor!%20Come%20va%3F");
+    expect(waLink("393331234567", "Ciao Tudor! Come va?")).toBe(
+      "https://wa.me/393331234567?text=Ciao%20Tudor!%20Come%20va%3F",
+    );
   });
 
   it("fills the template with a first name", () => {

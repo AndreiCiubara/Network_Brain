@@ -42,7 +42,10 @@ function readTokens(db: DB): Tokens | null {
 }
 
 function writeTokens(db: DB, tokens: Tokens) {
-  db.insert(setting).values({ key: "google_tokens", value: tokens }).onConflictDoUpdate({ target: setting.key, set: { value: tokens } }).run();
+  db.insert(setting)
+    .values({ key: "google_tokens", value: tokens })
+    .onConflictDoUpdate({ target: setting.key, set: { value: tokens } })
+    .run();
 }
 
 export function googleStatus(db: DB): GoogleStatus {
@@ -71,8 +74,15 @@ async function tokenRequest(body: Record<string, string>, fetchImpl: Fetch) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(body),
   });
-  const json = (await res.json()) as { access_token?: string; refresh_token?: string; expires_in?: number; error?: string; error_description?: string };
-  if (!res.ok || !json.access_token) throw new Error(`Google token error: ${json.error_description ?? json.error ?? res.status}`);
+  const json = (await res.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    error?: string;
+    error_description?: string;
+  };
+  if (!res.ok || !json.access_token)
+    throw new Error(`Google token error: ${json.error_description ?? json.error ?? res.status}`);
   return json as { access_token: string; refresh_token?: string; expires_in: number };
 }
 
@@ -80,11 +90,24 @@ export async function exchangeCode(db: DB, code: string, fetchImpl: Fetch = fetc
   const cfg = googleConfig();
   if (!cfg) throw new Error("Google isn't configured");
   const t = await tokenRequest(
-    { code, client_id: cfg.clientId, client_secret: cfg.clientSecret, redirect_uri: cfg.redirectUri, grant_type: "authorization_code" },
+    {
+      code,
+      client_id: cfg.clientId,
+      client_secret: cfg.clientSecret,
+      redirect_uri: cfg.redirectUri,
+      grant_type: "authorization_code",
+    },
     fetchImpl,
   );
-  if (!t.refresh_token) throw new Error("Google didn't return a refresh token. Remove the app's access in your Google account and connect again.");
-  writeTokens(db, { accessToken: t.access_token, refreshToken: t.refresh_token, expiresAt: Date.now() + t.expires_in * 1000 });
+  if (!t.refresh_token)
+    throw new Error(
+      "Google didn't return a refresh token. Remove the app's access in your Google account and connect again.",
+    );
+  writeTokens(db, {
+    accessToken: t.access_token,
+    refreshToken: t.refresh_token,
+    expiresAt: Date.now() + t.expires_in * 1000,
+  });
 }
 
 /** A valid access token, refreshed if it's about to expire. */
@@ -94,10 +117,19 @@ export async function accessToken(db: DB, fetchImpl: Fetch = fetch): Promise<str
   if (!cfg || !tokens) throw new Error("Google isn't connected");
   if (tokens.expiresAt - 60_000 > Date.now()) return tokens.accessToken;
   const t = await tokenRequest(
-    { refresh_token: tokens.refreshToken, client_id: cfg.clientId, client_secret: cfg.clientSecret, grant_type: "refresh_token" },
+    {
+      refresh_token: tokens.refreshToken,
+      client_id: cfg.clientId,
+      client_secret: cfg.clientSecret,
+      grant_type: "refresh_token",
+    },
     fetchImpl,
   );
-  const next = { accessToken: t.access_token, refreshToken: t.refresh_token ?? tokens.refreshToken, expiresAt: Date.now() + t.expires_in * 1000 };
+  const next = {
+    accessToken: t.access_token,
+    refreshToken: t.refresh_token ?? tokens.refreshToken,
+    expiresAt: Date.now() + t.expires_in * 1000,
+  };
   writeTokens(db, next);
   return next.accessToken;
 }
@@ -105,7 +137,10 @@ export async function accessToken(db: DB, fetchImpl: Fetch = fetch): Promise<str
 export async function disconnect(db: DB, fetchImpl: Fetch = fetch) {
   const tokens = readTokens(db);
   db.delete(setting).where(eq(setting.key, "google_tokens")).run();
-  if (tokens) await fetchImpl(`${REVOKE_URL}?token=${encodeURIComponent(tokens.refreshToken)}`, { method: "POST" }).catch(() => {});
+  if (tokens)
+    await fetchImpl(`${REVOKE_URL}?token=${encodeURIComponent(tokens.refreshToken)}`, { method: "POST" }).catch(
+      () => {},
+    );
 }
 
 async function getJson<T>(db: DB, url: string, fetchImpl: Fetch): Promise<T> {
@@ -115,10 +150,16 @@ async function getJson<T>(db: DB, url: string, fetchImpl: Fetch): Promise<T> {
 }
 
 export type { GCalEvent } from "@/core/matching/google-types";
+
 import type { GCalEvent } from "@/core/matching/google-types";
 
 /** Events on the primary calendar between two instants (all pages, recurring events expanded). */
-export async function listCalendarEvents(db: DB, timeMin: Date, timeMax: Date, fetchImpl: Fetch = fetch): Promise<GCalEvent[]> {
+export async function listCalendarEvents(
+  db: DB,
+  timeMin: Date,
+  timeMax: Date,
+  fetchImpl: Fetch = fetch,
+): Promise<GCalEvent[]> {
   const out: GCalEvent[] = [];
   let pageToken: string | undefined;
   do {
@@ -130,7 +171,11 @@ export async function listCalendarEvents(db: DB, timeMin: Date, timeMax: Date, f
       maxResults: "250",
       ...(pageToken ? { pageToken } : {}),
     });
-    const page = await getJson<{ items?: GCalEvent[]; nextPageToken?: string }>(db, `${CALENDAR_URL}?${params}`, fetchImpl);
+    const page = await getJson<{ items?: GCalEvent[]; nextPageToken?: string }>(
+      db,
+      `${CALENDAR_URL}?${params}`,
+      fetchImpl,
+    );
     out.push(...(page.items ?? []));
     pageToken = page.nextPageToken;
   } while (pageToken);
@@ -140,7 +185,14 @@ export async function listCalendarEvents(db: DB, timeMin: Date, timeMax: Date, f
 /** Creates an event on the primary calendar. Attendees get an email only if `invite` is true. */
 export async function createCalendarEvent(
   db: DB,
-  input: { summary: string; start: string; end: string; timeZone: string; attendeeEmail?: string | null; invite?: boolean },
+  input: {
+    summary: string;
+    start: string;
+    end: string;
+    timeZone: string;
+    attendeeEmail?: string | null;
+    invite?: boolean;
+  },
   fetchImpl: Fetch = fetch,
 ): Promise<{ id: string; htmlLink?: string }> {
   const res = await fetchImpl(`${CALENDAR_URL}?sendUpdates=${input.invite ? "all" : "none"}`, {
@@ -173,7 +225,11 @@ export async function listContacts(db: DB, fetchImpl: Fetch = fetch): Promise<GC
       pageSize: "1000",
       ...(pageToken ? { pageToken } : {}),
     });
-    const page = await getJson<{ connections?: GContact[]; nextPageToken?: string }>(db, `${PEOPLE_URL}?${params}`, fetchImpl);
+    const page = await getJson<{ connections?: GContact[]; nextPageToken?: string }>(
+      db,
+      `${PEOPLE_URL}?${params}`,
+      fetchImpl,
+    );
     out.push(...(page.connections ?? []));
     pageToken = page.nextPageToken;
   } while (pageToken);

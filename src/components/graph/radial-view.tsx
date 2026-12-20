@@ -2,13 +2,13 @@
 
 import * as React from "react";
 import ForceGraph2D, { type ForceGraphMethods, type NodeObject } from "react-force-graph-2d";
+import { useApp } from "@/components/shell/app-provider";
 import type { Tier } from "@/core/constants";
 import { NO_CIRCLE_COLOR } from "@/core/constants";
-import type { PersonSummary } from "@/server/repositories/people";
-import { RINGS, nearestRing, radialPositions } from "@/core/layout/radial";
+import { nearestRing, RINGS, radialPositions } from "@/core/layout/radial";
 import { nodeOpacity } from "@/core/scoring";
 import { formatLastContact, tierLabel } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
+import type { PersonSummary } from "@/server/repositories/people";
 
 interface GraphNode {
   id: number | "me";
@@ -125,7 +125,8 @@ export function RadialView() {
             const target = dropRing.current;
             dropRing.current = undefined;
             if (!n.person) return snapHome(n);
-            const changed = target !== undefined && target !== n.person.tier && (await requestTierChange(n.person.id, target));
+            const changed =
+              target !== undefined && target !== n.person.tier && (await requestTierChange(n.person.id, target));
             // On success the refreshed people list re-lays out the graph; otherwise go back home.
             if (!changed) snapHome(n);
           }}
@@ -135,7 +136,11 @@ export function RadialView() {
               ctx.beginPath();
               ctx.arc(0, 0, ring.radius, 0, 2 * Math.PI);
               ctx.setLineDash(ring.tier == null ? [4 / scale, 6 / scale] : []);
-              ctx.strokeStyle = active ? "rgba(124,156,255,0.8)" : ring.tier == null ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.16)";
+              ctx.strokeStyle = active
+                ? "rgba(124,156,255,0.8)"
+                : ring.tier == null
+                  ? "rgba(255,255,255,0.1)"
+                  : "rgba(255,255,255,0.16)";
               ctx.lineWidth = (active ? 2.5 : 1) / scale;
               ctx.stroke();
               ctx.setLineDash([]);

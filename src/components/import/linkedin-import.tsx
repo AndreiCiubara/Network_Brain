@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { parseLinkedInConnections } from "@/core/parsers/linkedin";
+import { type ImportRow, MatchReview } from "@/components/import/match-review";
 import { Card } from "@/components/people/person-row";
-import { MatchReview, type ImportRow } from "@/components/import/match-review";
+import { parseLinkedInConnections } from "@/core/parsers/linkedin";
 
 export function LinkedInImport() {
   const [rows, setRows] = React.useState<ImportRow[] | null>(null);
@@ -37,9 +37,10 @@ export function LinkedInImport() {
     <Card title="Import LinkedIn connections">
       <div className="space-y-3 px-2">
         <p className="text-xs text-muted">
-          LinkedIn → Settings → Data privacy → <span className="text-foreground">Get a copy of your data → Connections</span>. Unzip
-          and choose <code>Connections.csv</code>. It's read in your browser. Matches fill in the LinkedIn profile, email, company and
-          position; nobody is added unless you pick “Create new person”.
+          LinkedIn → Settings → Data privacy →{" "}
+          <span className="text-foreground">Get a copy of your data → Connections</span>. Unzip and choose{" "}
+          <code>Connections.csv</code>. It's read in your browser. Matches fill in the LinkedIn profile, email, company
+          and position; nobody is added unless you pick “Create new person”.
         </p>
         <input
           type="file"

@@ -8,15 +8,15 @@ import {
   rejectCandidatesAction,
   syncCalendarAction,
 } from "@/app/actions";
-import { suggestedKind } from "@/core/matching/calendar-match";
-import { INTERACTION_KINDS, type InteractionKind } from "@/core/constants";
-import type { CalendarCandidate } from "@/server/db/schema";
-import { cn } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
+import { type ImportRow, MatchReview } from "@/components/import/match-review";
 import { Card } from "@/components/people/person-row";
+import { useApp } from "@/components/shell/app-provider";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
-import { MatchReview, type ImportRow } from "@/components/import/match-review";
+import { INTERACTION_KINDS, type InteractionKind } from "@/core/constants";
+import { suggestedKind } from "@/core/matching/calendar-match";
+import { cn } from "@/lib/utils";
+import type { CalendarCandidate } from "@/server/db/schema";
 
 const KIND_LABEL: Record<InteractionKind, string> = {
   one_on_one: "1:1",
@@ -48,7 +48,9 @@ export function GooglePanel({
   return (
     <div className="space-y-4">
       {message === "connected" && status === "connected" && (
-        <p className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-300">Google connected.</p>
+        <p className="rounded-md border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-sm text-emerald-300">
+          Google connected.
+        </p>
       )}
       {message && !["connected", "unconfigured"].includes(message) && (
         <p className="rounded-md border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-300">
@@ -60,8 +62,8 @@ export function GooglePanel({
         <Card title="Google Calendar & Contacts">
           <div className="space-y-3 px-2 text-sm">
             <p className="text-muted">
-              Credentials found. Connect your Google account to read past calendar events (into a confirmation queue), create 1:1
-              events, and import phone numbers from Contacts.
+              Credentials found. Connect your Google account to read past calendar events (into a confirmation queue),
+              create 1:1 events, and import phone numbers from Contacts.
             </p>
             <Button asChild>
               <a href="/api/google/auth">Connect Google</a>
@@ -81,7 +83,8 @@ function SetupCard() {
       <ol className="list-decimal space-y-1.5 px-6 text-sm text-muted">
         <li>
           In <span className="text-foreground">console.cloud.google.com</span> create a project, enable the{" "}
-          <span className="text-foreground">Google Calendar API</span> and <span className="text-foreground">People API</span>.
+          <span className="text-foreground">Google Calendar API</span> and{" "}
+          <span className="text-foreground">People API</span>.
         </li>
         <li>OAuth consent screen: External, add yourself as a test user.</li>
         <li>
@@ -96,8 +99,8 @@ GOOGLE_CLIENT_SECRET=...`}</pre>
         </li>
       </ol>
       <p className="mt-2 px-2 text-xs text-muted">
-        Until then nothing is sent to Google. Afterwards: event titles and attendee emails are read from your calendar; “Schedule 1:1”
-        sends the event title (with the person's name) to Google.
+        Until then nothing is sent to Google. Afterwards: event titles and attendee emails are read from your calendar;
+        “Schedule 1:1” sends the event title (with the person's name) to Google.
       </p>
     </Card>
   );
@@ -116,7 +119,10 @@ function ConnectedCards({ lastSync }: { lastSync: string | null }) {
         title="Google Calendar"
         action={
           <button
-            onClick={async () => confirm("Disconnect Google? Stored tokens are deleted and access is revoked.") && disconnectGoogleAction()}
+            type="button"
+            onClick={async () =>
+              confirm("Disconnect Google? Stored tokens are deleted and access is revoked.") && disconnectGoogleAction()
+            }
             className="text-xs text-muted hover:text-red-400"
           >
             Disconnect
@@ -191,12 +197,18 @@ function CalendarQueue({ candidates }: { candidates: CalendarCandidate[] }) {
       title="From your calendar: confirm"
       count={candidates.length}
       action={
-        <button onClick={() => rejectCandidatesAction(candidates.map((c) => c.id))} className="text-xs text-muted hover:text-red-400">
+        <button
+          type="button"
+          onClick={() => rejectCandidatesAction(candidates.map((c) => c.id))}
+          className="text-xs text-muted hover:text-red-400"
+        >
           Dismiss all
         </button>
       }
     >
-      <p className="mb-2 px-2 text-xs text-muted">Nothing is logged until you confirm. Untick anyone who wasn't actually there.</p>
+      <p className="mb-2 px-2 text-xs text-muted">
+        Nothing is logged until you confirm. Untick anyone who wasn't actually there.
+      </p>
       <div className="divide-y divide-border/50">
         {candidates.map((c) => (
           <CandidateRow key={c.id} candidate={c} />
@@ -222,9 +234,13 @@ function CandidateRow({ candidate: c }: { candidate: CalendarCandidate }) {
             const on = ids.includes(id);
             return (
               <button
+                type="button"
                 key={id}
                 onClick={() => setIds((x) => (on ? x.filter((y) => y !== id) : [...x, id]))}
-                className={cn("rounded-full px-2", on ? "bg-accent/20 text-accent" : "bg-surface-2 text-muted line-through")}
+                className={cn(
+                  "rounded-full px-2",
+                  on ? "bg-accent/20 text-accent" : "bg-surface-2 text-muted line-through",
+                )}
               >
                 {p.displayName}
               </button>

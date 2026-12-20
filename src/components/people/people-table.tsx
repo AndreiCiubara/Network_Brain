@@ -2,14 +2,14 @@
 
 import * as React from "react";
 import { bulkCircleAction, connectGroupAction } from "@/app/actions";
-import { MAX_GROUP_SIZE } from "@/core/constants";
-import type { PersonSummary } from "@/server/repositories/people";
-import type { Status } from "@/core/scoring";
-import { cn, formatLastContact, isTyping, tierLabel } from "@/lib/utils";
 import { useApp } from "@/components/shell/app-provider";
 import { CircleBadge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
+import { MAX_GROUP_SIZE } from "@/core/constants";
+import type { Status } from "@/core/scoring";
+import { cn, formatLastContact, isTyping, tierLabel } from "@/lib/utils";
+import type { PersonSummary } from "@/server/repositories/people";
 
 type SortKey = "name" | "tier" | "circles" | "status" | "score" | "lastContact";
 
@@ -52,7 +52,10 @@ export function PeopleTable() {
     const s = search.trim().toLowerCase();
     const filtered = people.filter(
       (p) =>
-        (!s || `${p.displayName} ${p.fullName ?? ""} ${p.nickname ?? ""} ${p.description ?? ""}`.toLowerCase().includes(s)) &&
+        (!s ||
+          `${p.displayName} ${p.fullName ?? ""} ${p.nickname ?? ""} ${p.description ?? ""}`
+            .toLowerCase()
+            .includes(s)) &&
         (tier === "all" || (tier === "none" ? p.tier == null : p.tier === Number(tier))) &&
         (circleId === "all" ||
           (circleId === "none" ? p.circles.length === 0 : p.circles.some((c) => c.id === Number(circleId)))) &&
@@ -67,7 +70,11 @@ export function PeopleTable() {
   const allSelected = rows.length > 0 && visibleSelected.length === rows.length;
 
   const toggleSort = (key: SortKey) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "score" || key === "lastContact" ? -1 : 1 }));
+    setSort((s) =>
+      s.key === key
+        ? { key, dir: s.dir === 1 ? -1 : 1 }
+        : { key, dir: key === "score" || key === "lastContact" ? -1 : 1 },
+    );
 
   const bulk = async (op: "add" | "remove") => {
     if (!bulkCircle.trim() || visibleSelected.length === 0) return;
@@ -77,7 +84,7 @@ export function PeopleTable() {
 
   const Th = ({ k, children, className }: { k: SortKey; children: React.ReactNode; className?: string }) => (
     <th className={cn("px-3 py-2 text-left font-medium", className)}>
-      <button onClick={() => toggleSort(k)} className="hover:text-foreground">
+      <button type="button" onClick={() => toggleSort(k)} className="hover:text-foreground">
         {children}
         {sort.key === k && <span className="ml-1">{sort.dir === 1 ? "↑" : "↓"}</span>}
       </button>

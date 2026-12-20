@@ -45,7 +45,8 @@ export function matchCalendarEvents(events: GCalEvent[], people: CalendarPerson[
     const title = ev.summary ?? "";
     const normTitle = normalizeName(title);
     for (const { id, re } of patterns) if (re.test(normTitle)) ids.add(id);
-    if (ids.size) out.push({ googleEventId: ev.id, date, title: title || "(no title)", personIds: [...ids].sort((a, b) => a - b) });
+    if (ids.size)
+      out.push({ googleEventId: ev.id, date, title: title || "(no title)", personIds: [...ids].sort((a, b) => a - b) });
   }
   return out;
 }

@@ -113,9 +113,13 @@ export function ChartCard({
         <div className="ml-auto flex shrink-0 rounded-md border border-border text-xs">
           {(["chart", "table"] as const).map((v) => (
             <button
+              type="button"
               key={v}
               onClick={() => setView(v)}
-              className={cn("px-2 py-0.5 capitalize", view === v ? "bg-surface-2 text-foreground" : "text-muted hover:text-foreground")}
+              className={cn(
+                "px-2 py-0.5 capitalize",
+                view === v ? "bg-surface-2 text-foreground" : "text-muted hover:text-foreground",
+              )}
             >
               {v}
             </button>

@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm";
+import type { InteractionRecord, PersonHistory, TierLogEntry } from "@/core/metrics";
 import type { DB } from "@/server/db";
 import { circle, interaction, interactionParticipant, person, personCircle, tierChangeLog } from "@/server/db/schema";
-import type { InteractionRecord, PersonHistory, TierLogEntry } from "@/core/metrics";
 
 export interface MetricsData {
   people: PersonHistory[];
@@ -18,12 +18,22 @@ export function loadMetricsData(db: DB): MetricsData {
     .from(person)
     .all();
   const log = db
-    .select({ personId: tierChangeLog.personId, fromTier: tierChangeLog.fromTier, toTier: tierChangeLog.toTier, changedAt: tierChangeLog.changedAt })
+    .select({
+      personId: tierChangeLog.personId,
+      fromTier: tierChangeLog.fromTier,
+      toTier: tierChangeLog.toTier,
+      changedAt: tierChangeLog.changedAt,
+    })
     .from(tierChangeLog)
     .orderBy(asc(tierChangeLog.id))
     .all();
   const rows = db
-    .select({ id: interaction.id, date: interaction.date, kind: interaction.kind, personId: interactionParticipant.personId })
+    .select({
+      id: interaction.id,
+      date: interaction.date,
+      kind: interaction.kind,
+      personId: interactionParticipant.personId,
+    })
     .from(interaction)
     .innerJoin(interactionParticipant, eq(interactionParticipant.interactionId, interaction.id))
     .all();

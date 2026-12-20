@@ -3,13 +3,13 @@
 import * as React from "react";
 import ForceGraph2D, { type ForceGraphMethods, type LinkObject, type NodeObject } from "react-force-graph-2d";
 import { connectAction, dismissIntroAction } from "@/app/actions";
-import { CIRCLE_PALETTE, NO_CIRCLE_COLOR } from "@/core/constants";
-import type { Relationship } from "@/server/db/schema";
-import { betweenness, buildAdjacency, clusters, findBridges, introSuggestions } from "@/core/graph";
-import type { PersonSummary } from "@/server/repositories/people";
-import { cn, searchPeople, tierLabel } from "@/lib/utils";
 import { useApp } from "@/components/shell/app-provider";
 import { Input } from "@/components/ui/input";
+import { CIRCLE_PALETTE, NO_CIRCLE_COLOR } from "@/core/constants";
+import { betweenness, buildAdjacency, clusters, findBridges, introSuggestions } from "@/core/graph";
+import { cn, searchPeople, tierLabel } from "@/lib/utils";
+import type { Relationship } from "@/server/db/schema";
+import type { PersonSummary } from "@/server/repositories/people";
 
 interface GNode {
   id: number;
@@ -123,7 +123,8 @@ export function ClusterGraph({ edges, dismissed }: { edges: Relationship[]; dism
               backgroundColor="rgba(0,0,0,0)"
               cooldownTicks={150}
               onEngineStop={() => {
-                for (const n of graphData.nodes) if (n.x != null && n.y != null) positions.current.set(n.id, { x: n.x, y: n.y });
+                for (const n of graphData.nodes)
+                  if (n.x != null && n.y != null) positions.current.set(n.id, { x: n.x, y: n.y });
                 if (!fitted.current) {
                   fitted.current = true;
                   fgRef.current?.zoomToFit(400, 40);
@@ -138,7 +139,11 @@ export function ClusterGraph({ edges, dismissed }: { edges: Relationship[]; dism
                 const s = typeof l.source === "object" ? (l.source as N).id : l.source;
                 const t = typeof l.target === "object" ? (l.target as N).id : l.target;
                 const lit = hoverId != null && (s === hoverId || t === hoverId);
-                return lit ? "rgba(124,156,255,0.8)" : hoverId != null ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.14)";
+                return lit
+                  ? "rgba(124,156,255,0.8)"
+                  : hoverId != null
+                    ? "rgba(255,255,255,0.04)"
+                    : "rgba(255,255,255,0.14)";
               }}
               linkWidth={(l) => 0.5 + (l.strength ?? 1) * 0.6}
               nodeCanvasObject={(n, ctx, scale) => {
@@ -183,9 +188,13 @@ export function ClusterGraph({ edges, dismissed }: { edges: Relationship[]; dism
             <div className="flex gap-1">
               {(["circle", "cluster"] as const).map((c) => (
                 <button
+                  type="button"
                   key={c}
                   onClick={() => setColorBy(c)}
-                  className={cn("rounded px-2 py-0.5", colorBy === c ? "bg-accent/20 text-accent" : "text-muted hover:text-foreground")}
+                  className={cn(
+                    "rounded px-2 py-0.5",
+                    colorBy === c ? "bg-accent/20 text-accent" : "text-muted hover:text-foreground",
+                  )}
                 >
                   Colour by {c}
                 </button>
@@ -210,9 +219,13 @@ export function ClusterGraph({ edges, dismissed }: { edges: Relationship[]; dism
         <div className="flex border-b border-border text-sm">
           {(["bridges", "intros"] as const).map((t) => (
             <button
+              type="button"
               key={t}
               onClick={() => setTab(t)}
-              className={cn("flex-1 py-2.5", tab === t ? "border-b-2 border-accent text-foreground" : "text-muted hover:text-foreground")}
+              className={cn(
+                "flex-1 py-2.5",
+                tab === t ? "border-b-2 border-accent text-foreground" : "text-muted hover:text-foreground",
+              )}
             >
               {t === "bridges" ? `Bridges (${analysis.bridges.length})` : `Intros (${analysis.intros.length})`}
             </button>
@@ -220,7 +233,13 @@ export function ClusterGraph({ edges, dismissed }: { edges: Relationship[]; dism
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
           {tab === "bridges" ? (
-            <BridgeList bridges={analysis.bridges} peopleById={peopleById} onFocus={focus} search={search} setSearch={setSearch} />
+            <BridgeList
+              bridges={analysis.bridges}
+              peopleById={peopleById}
+              onFocus={focus}
+              search={search}
+              setSearch={setSearch}
+            />
           ) : (
             <IntroList intros={analysis.intros} peopleById={peopleById} />
           )}
@@ -249,7 +268,12 @@ function BridgeList({
     <div className="space-y-3">
       <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find someone in the graph…" />
       {found.map((p) => (
-        <button key={p.id} onClick={() => onFocus(p.id)} className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-surface-2">
+        <button
+          type="button"
+          key={p.id}
+          onClick={() => onFocus(p.id)}
+          className="block w-full rounded px-2 py-1 text-left text-sm hover:bg-surface-2"
+        >
           {p.displayName}
         </button>
       ))}
@@ -263,11 +287,14 @@ function BridgeList({
         return (
           <div key={b.id} className="rounded-md px-2 py-1.5 hover:bg-surface-2">
             <div className="flex items-center gap-2">
-              <button onClick={() => onFocus(b.id)} className="truncate text-sm hover:text-accent">
+              <button type="button" onClick={() => onFocus(b.id)} className="truncate text-sm hover:text-accent">
                 {p.displayName}
               </button>
               {b.cutVertex && (
-                <span className="rounded bg-amber-400/15 px-1.5 text-[10px] text-amber-400" title="Removing them splits a group apart">
+                <span
+                  className="rounded bg-amber-400/15 px-1.5 text-[10px] text-amber-400"
+                  title="Removing them splits a group apart"
+                >
                   only link
                 </span>
               )}
@@ -275,7 +302,7 @@ function BridgeList({
             </div>
             <div className="flex items-center gap-2 text-xs text-muted">
               {b.clustersLinked >= 2 ? `links ${b.clustersLinked} clusters` : "holds a group together"}
-              <button onClick={() => openPerson(b.id)} className="ml-auto hover:text-foreground">
+              <button type="button" onClick={() => openPerson(b.id)} className="ml-auto hover:text-foreground">
                 open
               </button>
             </div>
@@ -297,7 +324,8 @@ function IntroList({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted">
-        People who share interests or circles but aren't linked. Introduce them, or mark that they already know each other.
+        People who share interests or circles but aren't linked. Introduce them, or mark that they already know each
+        other.
       </p>
       {intros.length === 0 && (
         <p className="text-sm text-muted">No suggestions. Add interests and circles in people's panels to get some.</p>
@@ -309,11 +337,11 @@ function IntroList({
         return (
           <div key={`${s.a}-${s.b}`} className="rounded-md border border-border p-2.5">
             <div className="text-sm">
-              <button onClick={() => openPerson(a.id)} className="hover:text-accent">
+              <button type="button" onClick={() => openPerson(a.id)} className="hover:text-accent">
                 {a.displayName}
               </button>
               <span className="text-muted"> & </span>
-              <button onClick={() => openPerson(b.id)} className="hover:text-accent">
+              <button type="button" onClick={() => openPerson(b.id)} className="hover:text-accent">
                 {b.displayName}
               </button>
               <span className="text-muted"> should meet</span>
@@ -324,10 +352,18 @@ function IntroList({
               ))}
             </ul>
             <div className="mt-2 flex gap-3 text-xs">
-              <button onClick={() => connectAction(a.id, [b.id])} className="text-muted hover:text-foreground">
+              <button
+                type="button"
+                onClick={() => connectAction(a.id, [b.id])}
+                className="text-muted hover:text-foreground"
+              >
                 They already know each other
               </button>
-              <button onClick={() => dismissIntroAction(a.id, b.id)} className="ml-auto text-muted hover:text-red-400">
+              <button
+                type="button"
+                onClick={() => dismissIntroAction(a.id, b.id)}
+                className="ml-auto text-muted hover:text-red-400"
+              >
                 Dismiss
               </button>
             </div>
@@ -344,8 +380,8 @@ function EmptyState() {
       <div className="max-w-md space-y-2 text-center text-sm text-muted">
         <div className="text-base font-medium text-foreground">No links between people yet</div>
         <p>
-          Open someone's panel and use <span className="text-foreground">Knows…</span> (or “+ knows everyone in a circle”), or
-          select a group in <span className="text-foreground">People</span> and click{" "}
+          Open someone's panel and use <span className="text-foreground">Knows…</span> (or “+ knows everyone in a
+          circle”), or select a group in <span className="text-foreground">People</span> and click{" "}
           <span className="text-foreground">They all know each other</span>.
         </p>
         <p>Intro suggestions on the right already work from shared circles and interests.</p>

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq } from "drizzle-orm";
+import type { EventStatus, InviteeStatus } from "@/core/constants";
 import type { DB } from "@/server/db";
 import { eventInvitee, eventPlan } from "@/server/db/schema";
-import type { EventStatus, InviteeStatus } from "@/core/constants";
 import { logInteraction } from "@/server/repositories/people";
 
 export interface EventWithInvitees {
@@ -18,7 +18,10 @@ export function listEvents(db: DB): EventWithInvitees[] {
   const events = db.select().from(eventPlan).orderBy(desc(eventPlan.id)).all();
   const invitees = db.select().from(eventInvitee).orderBy(asc(eventInvitee.personId)).all();
   return events
-    .map((e) => ({ ...e, invitees: invitees.filter((i) => i.eventPlanId === e.id).map(({ personId, status }) => ({ personId, status })) }))
+    .map((e) => ({
+      ...e,
+      invitees: invitees.filter((i) => i.eventPlanId === e.id).map(({ personId, status }) => ({ personId, status })),
+    }))
     .sort((a, b) => {
       const done = (e: EventWithInvitees) => (e.status === "done" ? 1 : 0);
       if (done(a) !== done(b)) return done(a) - done(b);
@@ -30,12 +33,21 @@ export function listEvents(db: DB): EventWithInvitees[] {
 export function createEvent(db: DB, input: { title: string; date?: string | null; note?: string | null }) {
   return db
     .insert(eventPlan)
-    .values({ title: input.title.trim(), date: input.date || null, note: input.note || null, status: input.date ? "planned" : "idea" })
+    .values({
+      title: input.title.trim(),
+      date: input.date || null,
+      note: input.note || null,
+      status: input.date ? "planned" : "idea",
+    })
     .returning()
     .get();
 }
 
-export function updateEvent(db: DB, id: number, patch: Partial<{ title: string; date: string | null; note: string | null; status: EventStatus }>) {
+export function updateEvent(
+  db: DB,
+  id: number,
+  patch: Partial<{ title: string; date: string | null; note: string | null; status: EventStatus }>,
+) {
   if (Object.keys(patch).length) db.update(eventPlan).set(patch).where(eq(eventPlan.id, id)).run();
 }
 
@@ -55,7 +67,9 @@ export function setInvitee(db: DB, eventId: number, personIds: number[], status:
 }
 
 export function removeInvitee(db: DB, eventId: number, personId: number) {
-  db.delete(eventInvitee).where(and(eq(eventInvitee.eventPlanId, eventId), eq(eventInvitee.personId, personId))).run();
+  db.delete(eventInvitee)
+    .where(and(eq(eventInvitee.eventPlanId, eventId), eq(eventInvitee.personId, personId)))
+    .run();
 }
 
 /**
@@ -74,7 +88,8 @@ export function completeEvent(db: DB, id: number, date: string): number {
       .map((r) => r.personId);
     const when = e.date ?? date;
     tx.update(eventPlan).set({ status: "done", date: when }).where(eq(eventPlan.id, id)).run();
-    if (going.length) logInteraction(tx as unknown as DB, { date: when, kind: "event", note: e.title, personIds: going });
+    if (going.length)
+      logInteraction(tx as unknown as DB, { date: when, kind: "event", note: e.title, personIds: going });
     return going.length;
   });
 }

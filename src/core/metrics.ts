@@ -164,7 +164,11 @@ export function circleDiversity(
     const counts = [...touches.get(month)!.values()];
     const total = counts.reduce((a, b) => a + b, 0);
     const entropy = total ? -counts.reduce((h, c) => h + (c / total) * Math.log(c / total), 0) : 0;
-    return { month, effectiveCircles: total ? Math.round(Math.exp(entropy) * 100) / 100 : 0, circlesTouched: counts.length };
+    return {
+      month,
+      effectiveCircles: total ? Math.round(Math.exp(entropy) * 100) / 100 : 0,
+      circlesTouched: counts.length,
+    };
   });
 }
 

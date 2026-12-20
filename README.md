@@ -10,9 +10,9 @@ I built it because I kept losing touch with people I cared about, and no CRM was
 - **Relationship health scoring.** Every relationship decays over time with a half-life tied to its tier. The app flags who is overdue or at risk and suggests the three people to ping this week.
 - **Weekly review.** A 5-step ritual: triage at-risk contacts, pick pings, plan a 1:1 and review promotion candidates. Completed reviews build a streak.
 - **Graph analytics.** A force-directed graph of who knows whom, with:
-  - *bridges*: people who connect separate groups (Brandes betweenness, Tarjan cut vertices)
-  - *clusters*: groups found automatically by greedy modularity
-  - *intro suggestions*: "X and Y should meet", ranked by shared interests, circles and mutual friends
+  - _bridges_: people who connect separate groups (Brandes betweenness, Tarjan cut vertices)
+  - _clusters_: groups found automatically by greedy modularity
+  - _intro suggestions_: "X and Y should meet", ranked by shared interests, circles and mutual friends
 - **Imports.** WhatsApp chat exports (only dates are stored, never message text), LinkedIn connections, Google Calendar and Google Contacts. Every match goes through a confirmation step.
 - **AI assist (opt-in).** Claude drafts check-in messages, turns a quick note into a logged interaction, and suggests event guests from anonymised candidates.
 - **Metrics.** Tier changes over time, interactions per week, circle diversity, and where your time went.

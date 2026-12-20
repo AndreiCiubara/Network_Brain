@@ -1,6 +1,6 @@
 // Dashboard and weekly-review computations. Pure and client-safe: no DB imports.
 import type { Tier } from "@/core/constants";
-import { daysBetween, DEFAULT_CADENCE, type Cadence } from "@/core/scoring";
+import { type Cadence, DEFAULT_CADENCE, daysBetween } from "@/core/scoring";
 
 /** How much a missed cadence matters per tier. Tier 4 outranks 3: those are relationships I'm building. */
 export const TIER_WEIGHT: Record<Tier, number> = { 1: 4, 2: 3, 3: 1, 4: 2 };

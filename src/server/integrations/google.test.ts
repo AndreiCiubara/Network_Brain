@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { openDb } from "@/server/db";
+import { interaction, setting } from "@/server/db/schema";
 import {
   acceptCandidate,
   matchCalendarEvents,
@@ -8,9 +10,14 @@ import {
   suggestedKind,
   syncCalendar,
 } from "@/server/integrations/calendar";
-import { openDb } from "@/server/db";
-import { interaction, setting } from "@/server/db/schema";
-import { accessToken, authUrl, createCalendarEvent, exchangeCode, googleStatus, listContacts } from "@/server/integrations/google";
+import {
+  accessToken,
+  authUrl,
+  createCalendarEvent,
+  exchangeCode,
+  googleStatus,
+  listContacts,
+} from "@/server/integrations/google";
 import { addHandle, createPerson, getPersonDetail } from "@/server/repositories/people";
 
 /** Minimal fetch double: routes by URL prefix, records calls. */
@@ -41,12 +48,22 @@ describe("matchCalendarEvents", () => {
     const out = matchCalendarEvents(
       [
         { id: "a", summary: "Coffee with Tudor", start: { dateTime: "2026-10-20T09:00:00+02:00" } },
-        { id: "b", summary: "Study session", start: { date: "2026-10-21" }, attendees: [{ email: "TUDOR@x.com" }, { email: "me@x.com", self: true }] },
+        {
+          id: "b",
+          summary: "Study session",
+          start: { date: "2026-10-21" },
+          attendees: [{ email: "TUDOR@x.com" }, { email: "me@x.com", self: true }],
+        },
         { id: "c", summary: "Dinner w/ vlad iliescu & renzo belli", start: { date: "2026-10-22" } },
         { id: "d", summary: "Tudorial on React", start: { date: "2026-10-23" } }, // not a whole word
         { id: "e", summary: "Coffee with Tudor", start: { date: "2026-10-24" }, status: "cancelled" },
         { id: "f", summary: "Alarm", start: { date: "2026-10-25" } },
-        { id: "g", summary: "Lunch", start: { date: "2026-10-26" }, attendees: [{ email: "tudor@x.com", responseStatus: "declined" }] },
+        {
+          id: "g",
+          summary: "Lunch",
+          start: { date: "2026-10-26" },
+          attendees: [{ email: "tudor@x.com", responseStatus: "declined" }],
+        },
       ],
       people,
     );
@@ -83,7 +100,11 @@ describe("Google client", () => {
     const db = openDb(":memory:");
     let n = 0;
     const { impl, calls } = fakeFetch({
-      [TOKEN]: () => ({ access_token: `at${++n}`, refresh_token: n === 1 ? "rt" : undefined, expires_in: n === 1 ? 0 : 3600 }),
+      [TOKEN]: () => ({
+        access_token: `at${++n}`,
+        refresh_token: n === 1 ? "rt" : undefined,
+        expires_in: n === 1 ? 0 : 3600,
+      }),
     });
     await exchangeCode(db, "code123", impl);
     expect(googleStatus(db)).toBe("connected");
@@ -98,14 +119,21 @@ describe("Google client", () => {
 
   it("follows pagination, creates events without invites by default, and lists contacts", async () => {
     const db = openDb(":memory:");
-    db.insert(setting).values({ key: "google_tokens", value: { accessToken: "at", refreshToken: "rt", expiresAt: Date.now() + 3600_000 } }).run();
+    db.insert(setting)
+      .values({
+        key: "google_tokens",
+        value: { accessToken: "at", refreshToken: "rt", expiresAt: Date.now() + 3600_000 },
+      })
+      .run();
     const { impl, calls } = fakeFetch({
       [`${EVENTS}?sendUpdates`]: (_u, init) => ({ id: "new", body: JSON.parse(String(init?.body)) }),
       [EVENTS]: (url) =>
         url.includes("pageToken=p2")
           ? { items: [{ id: "2", summary: "Coffee with Tudor", start: { date: "2026-10-20" } }] }
           : { items: [{ id: "1", summary: "Gym", start: { date: "2026-10-19" } }], nextPageToken: "p2" },
-      "https://people.googleapis.com": () => ({ connections: [{ resourceName: "people/1", names: [{ displayName: "Tudor Varu" }] }] }),
+      "https://people.googleapis.com": () => ({
+        connections: [{ resourceName: "people/1", names: [{ displayName: "Tudor Varu" }] }],
+      }),
     });
 
     const tudor = createPerson(db, "Tudor").id;
@@ -113,7 +141,17 @@ describe("Google client", () => {
     expect(await syncCalendar(db, impl, new Date("2026-10-26T13:00:00Z"))).toEqual({ scanned: 2, added: 0 }); // deduped
     expect(calls[0].init?.headers).toMatchObject({ Authorization: "Bearer at" });
 
-    await createCalendarEvent(db, { summary: "1:1 with Tudor", start: "2026-11-01T18:00:00", end: "2026-11-01T19:00:00", timeZone: "Europe/Rome", attendeeEmail: "t@x.com" }, impl);
+    await createCalendarEvent(
+      db,
+      {
+        summary: "1:1 with Tudor",
+        start: "2026-11-01T18:00:00",
+        end: "2026-11-01T19:00:00",
+        timeZone: "Europe/Rome",
+        attendeeEmail: "t@x.com",
+      },
+      impl,
+    );
     const create = calls.find((c) => c.init?.method === "POST")!;
     expect(create.url).toContain("sendUpdates=none");
     expect(JSON.parse(String(create.init!.body)).attendees).toBeUndefined();
@@ -125,7 +163,11 @@ describe("Google client", () => {
     expect(c).toMatchObject({ title: "Coffee with Tudor", personIds: [tudor] });
     acceptCandidate(db, c.id, "one_on_one", [tudor]);
     expect(pendingCandidates(db)).toHaveLength(0);
-    expect(getPersonDetail(db, tudor)!.interactions[0]).toMatchObject({ date: "2026-10-20", kind: "one_on_one", note: "Coffee with Tudor" });
+    expect(getPersonDetail(db, tudor)!.interactions[0]).toMatchObject({
+      date: "2026-10-20",
+      kind: "one_on_one",
+      note: "Coffee with Tudor",
+    });
     expect(db.select().from(interaction).all()[0].source).toBe("calendar");
   });
 
@@ -134,7 +176,10 @@ describe("Google client", () => {
     const a = createPerson(db, "Ana").id;
     addHandle(db, a, "email", "ana@x.com");
     queueCandidates(db, [{ googleEventId: "z", date: "2026-10-01", title: "Sync", personIds: [a] }]);
-    rejectCandidates(db, pendingCandidates(db).map((c) => c.id));
+    rejectCandidates(
+      db,
+      pendingCandidates(db).map((c) => c.id),
+    );
     expect(pendingCandidates(db)).toHaveLength(0);
   });
 });

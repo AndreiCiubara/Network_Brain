@@ -3,9 +3,9 @@
 import * as React from "react";
 import { deleteInteractionAction } from "@/app/actions";
 import type { InteractionKind } from "@/core/constants";
-import type { PersonDetail } from "@/server/repositories/people";
 import { daysBetween } from "@/core/scoring";
 import { cn, tierLabel } from "@/lib/utils";
+import type { PersonDetail } from "@/server/repositories/people";
 
 const KIND_STYLES: Record<InteractionKind, { label: string; dot: string }> = {
   one_on_one: { label: "1:1", dot: "bg-emerald-400" },
@@ -41,7 +41,11 @@ export function PersonTimeline({ detail }: { detail: PersonDetail }) {
   }, [detail]);
 
   if (detail.interactions.length === 0 && entries.every((e) => e.type !== "tier")) {
-    return <p className="text-sm text-muted">No interactions yet. Press <kbd>L</kbd> or “+ Log”.</p>;
+    return (
+      <p className="text-sm text-muted">
+        No interactions yet. Press <kbd>L</kbd> or “+ Log”.
+      </p>
+    );
   }
 
   const shown = showAll ? entries : entries.slice(0, INITIAL);
@@ -58,7 +62,11 @@ export function PersonTimeline({ detail }: { detail: PersonDetail }) {
                 <span
                   className={cn(
                     "absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface",
-                    e.type === "interaction" ? KIND_STYLES[e.item.kind].dot : e.type === "tier" ? "bg-accent" : "bg-border",
+                    e.type === "interaction"
+                      ? KIND_STYLES[e.item.kind].dot
+                      : e.type === "tier"
+                        ? "bg-accent"
+                        : "bg-border",
                   )}
                 />
                 <EntryBody entry={e} />
@@ -71,7 +79,11 @@ export function PersonTimeline({ detail }: { detail: PersonDetail }) {
         })}
       </ol>
       {entries.length > INITIAL && (
-        <button onClick={() => setShowAll((s) => !s)} className="ml-5 text-xs text-accent hover:underline">
+        <button
+          type="button"
+          onClick={() => setShowAll((s) => !s)}
+          className="ml-5 text-xs text-accent hover:underline"
+        >
           {showAll ? "Show less" : `Show all ${entries.length}`}
         </button>
       )}
@@ -86,7 +98,10 @@ function EntryBody({ entry: e }: { entry: Entry }) {
   if (e.type === "tier") {
     return (
       <div className="text-xs text-muted">
-        {e.date} · <span className="text-foreground">{tierLabel(e.item.fromTier)} → {tierLabel(e.item.toTier)}</span>
+        {e.date} ·{" "}
+        <span className="text-foreground">
+          {tierLabel(e.item.fromTier)} → {tierLabel(e.item.toTier)}
+        </span>
         {e.item.reason && <> · {e.item.reason}</>}
       </div>
     );
@@ -99,6 +114,7 @@ function EntryBody({ entry: e }: { entry: Entry }) {
         <span>{KIND_STYLES[i.kind].label}</span>
         {i.with.length > 0 && <span className="truncate text-muted">with {i.with.join(", ")}</span>}
         <button
+          type="button"
           onClick={() => confirm("Delete this interaction for everyone in it?") && deleteInteractionAction(i.id)}
           className="ml-auto shrink-0 text-xs text-muted opacity-0 hover:text-red-400 group-hover:opacity-100"
         >

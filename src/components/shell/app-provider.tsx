@@ -2,16 +2,16 @@
 
 import * as React from "react";
 import { setTierAction } from "@/app/actions";
-import type { Tier } from "@/core/constants";
-import type { Circle } from "@/server/db/schema";
-import type { PersonSummary } from "@/server/repositories/people";
-import type { Cadence } from "@/core/scoring";
-import type { Integrations } from "@/server/integrations/status";
-import type { WhatsAppSettings } from "@/server/repositories/settings";
-import { isTyping } from "@/lib/utils";
-import { PersonPanel } from "@/components/people/person-panel";
 import { QuickAdd, type QuickAddMode } from "@/components/interactions/quick-add";
-import { TierReasonDialog, type TierChangeRequest } from "@/components/people/tier-reason-dialog";
+import { PersonPanel } from "@/components/people/person-panel";
+import { type TierChangeRequest, TierReasonDialog } from "@/components/people/tier-reason-dialog";
+import type { Tier } from "@/core/constants";
+import type { Cadence } from "@/core/scoring";
+import { isTyping } from "@/lib/utils";
+import type { Circle } from "@/server/db/schema";
+import type { Integrations } from "@/server/integrations/status";
+import type { PersonSummary } from "@/server/repositories/people";
+import type { WhatsAppSettings } from "@/server/repositories/settings";
 
 interface AppContextValue {
   people: PersonSummary[];
@@ -54,9 +54,9 @@ export function AppProvider({
 }) {
   const [panelId, setPanelId] = React.useState<number | null>(null);
   const [quickAdd, setQuickAdd] = React.useState<{ mode: QuickAddMode; participantIds: number[] } | null>(null);
-  const [tierRequest, setTierRequest] = React.useState<
-    (TierChangeRequest & { resolve: (ok: boolean) => void }) | null
-  >(null);
+  const [tierRequest, setTierRequest] = React.useState<(TierChangeRequest & { resolve: (ok: boolean) => void }) | null>(
+    null,
+  );
   const [revision, setRevision] = React.useState(0);
 
   const peopleById = React.useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
@@ -83,7 +83,9 @@ export function AppProvider({
         setQuickAdd((q) => (q ? null : { mode: "root", participantIds: [] }));
       } else if (
         e.key.toLowerCase() === "l" &&
-        !e.metaKey && !e.ctrlKey && !e.altKey &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
         !isTyping(e) &&
         !document.querySelector("[role=dialog]")
       ) {

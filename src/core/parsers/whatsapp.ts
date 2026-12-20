@@ -30,7 +30,12 @@ export function waLink(number: string, text?: string): string {
 
 /** First word of the display name, without anything in brackets: "Stefan (Bainsa)" → "Stefan". */
 export function firstName(displayName: string): string {
-  return displayName.replace(/\(.*?\)/g, "").trim().split(/\s+/)[0] ?? displayName;
+  return (
+    displayName
+      .replace(/\(.*?\)/g, "")
+      .trim()
+      .split(/\s+/)[0] ?? displayName
+  );
 }
 
 /** Fills `{name}` in a message template with the person's first name. */
@@ -53,12 +58,10 @@ export interface ParsedChat {
 }
 
 // Optional "[", date, ",", time with optional seconds and AM/PM, then "] " (iOS) or " - " (Android).
-const LINE = /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*([AaPp]\.?\s?[Mm]\.?)?\]?\s*(?:-|–)?\s*(.*)$/;
+const LINE =
+  /^\[?(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?\s*([AaPp]\.?\s?[Mm]\.?)?\]?\s*(?:-|–)?\s*(.*)$/;
 
-const clean = (s: string) =>
-  s
-    .replace(/[‎‏‪-‮⁦-⁩﻿]/g, "")
-    .replace(/[  ]/g, " ");
+const clean = (s: string) => s.replace(/[‎‏‪-‮⁦-⁩﻿]/g, "").replace(/[  ]/g, " ");
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -90,14 +93,16 @@ export function parseWhatsAppChat(text: string, fallbackOrder: DateOrder = "dmy"
   let messageCount = 0;
   for (const r of raw) {
     let y: number, mo: number, d: number;
-    if (r.aLen === 4) [y, mo, d] = [r.a, r.b, r.c]; // 2026-10-26
+    if (r.aLen === 4)
+      [y, mo, d] = [r.a, r.b, r.c]; // 2026-10-26
     else {
       [d, mo] = dateOrder === "dmy" ? [r.a, r.b] : [r.b, r.a];
       y = r.c < 100 ? 2000 + r.c : r.c;
     }
     if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2009) continue; // WhatsApp launched 2009
     const date = `${y}-${pad(mo)}-${pad(d)}`;
-    (days[date] ??= {})[r.sender] = (days[date][r.sender] ?? 0) + 1;
+    days[date] ??= {};
+    days[date][r.sender] = (days[date][r.sender] ?? 0) + 1;
     counts.set(r.sender, (counts.get(r.sender) ?? 0) + 1);
     messageCount++;
   }
@@ -137,7 +142,13 @@ export function planMessageDays(chat: ParsedChat, mapping: SenderMapping): Messa
       const relevant = Object.keys(bySender).some((s) => mapping[s] === oneToOne || mapping[s] === "me");
       personIds = relevant ? [oneToOne] : [];
     } else {
-      personIds = [...new Set(Object.keys(bySender).map((s) => mapping[s]).filter((v): v is number => typeof v === "number"))];
+      personIds = [
+        ...new Set(
+          Object.keys(bySender)
+            .map((s) => mapping[s])
+            .filter((v): v is number => typeof v === "number"),
+        ),
+      ];
     }
     if (personIds.length) out.push({ date, personIds, messages });
   }

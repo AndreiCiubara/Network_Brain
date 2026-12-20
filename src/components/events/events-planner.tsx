@@ -11,19 +11,19 @@ import {
   setInviteeAction,
   updateEventAction,
 } from "@/app/actions";
-import { INVITEE_STATUSES, type InviteeStatus } from "@/core/constants";
-import type { Relationship } from "@/server/db/schema";
-import type { EventWithInvitees } from "@/server/repositories/event-plans";
-import { suggestInvitees } from "@/core/invitees";
-import { buildAdjacency } from "@/core/graph";
-import type { PersonSummary } from "@/server/repositories/people";
-import { cn, searchPeople, tierLabel, todayIso } from "@/lib/utils";
-import { fillTemplate } from "@/core/parsers/whatsapp";
-import { useApp } from "@/components/shell/app-provider";
-import { Card } from "@/components/people/person-row";
 import { PingButton } from "@/components/interactions/ping-button";
+import { Card } from "@/components/people/person-row";
+import { useApp } from "@/components/shell/app-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
+import { INVITEE_STATUSES, type InviteeStatus } from "@/core/constants";
+import { buildAdjacency } from "@/core/graph";
+import { suggestInvitees } from "@/core/invitees";
+import { fillTemplate } from "@/core/parsers/whatsapp";
+import { cn, searchPeople, tierLabel, todayIso } from "@/lib/utils";
+import type { Relationship } from "@/server/db/schema";
+import type { EventWithInvitees } from "@/server/repositories/event-plans";
+import type { PersonSummary } from "@/server/repositories/people";
 
 const STATUS_LABEL: Record<InviteeStatus, string> = {
   suggested: "Shortlist",
@@ -42,9 +42,12 @@ export function EventsPlanner({ events, edges }: { events: EventWithInvitees[]; 
       <aside className="flex w-72 shrink-0 flex-col border-r border-border">
         <NewEventForm onCreated={setSelectedId} />
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {events.length === 0 && <p className="p-2 text-sm text-muted">No activities yet. Plan a dinner, a hike, a game night…</p>}
+          {events.length === 0 && (
+            <p className="p-2 text-sm text-muted">No activities yet. Plan a dinner, a hike, a game night…</p>
+          )}
           {events.map((e) => (
             <button
+              type="button"
               key={e.id}
               onClick={() => setSelectedId(e.id)}
               className={cn(
@@ -55,7 +58,8 @@ export function EventsPlanner({ events, edges }: { events: EventWithInvitees[]; 
             >
               <div className="truncate text-sm">{e.title}</div>
               <div className="text-xs text-muted">
-                {e.status === "done" ? "done" : e.status} · {e.date ?? "no date"} · {e.invitees.filter((i) => i.status === "going").length} going
+                {e.status === "done" ? "done" : e.status} · {e.date ?? "no date"} ·{" "}
+                {e.invitees.filter((i) => i.status === "going").length} going
               </div>
             </button>
           ))}
@@ -86,7 +90,11 @@ function NewEventForm({ onCreated }: { onCreated: (id: number) => void }) {
         setDate("");
       }}
     >
-      <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New activity, e.g. Dinner at Crema" />
+      <Input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="New activity, e.g. Dinner at Crema"
+      />
       <div className="flex gap-2">
         <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="py-1" />
         <Button type="submit" size="sm" className="h-[34px]" disabled={!title.trim()}>
@@ -114,18 +122,25 @@ function EventDetail({
 
   const inviteeIds = e.invitees.map((i) => i.personId);
   const adj = React.useMemo(
-    () => buildAdjacency(people.map((p) => p.id), edges.map((r) => ({ a: r.personAId, b: r.personBId, strength: r.strength }))),
+    () =>
+      buildAdjacency(
+        people.map((p) => p.id),
+        edges.map((r) => ({ a: r.personAId, b: r.personBId, strength: r.strength })),
+      ),
     [people, edges],
   );
   // Score against people who are actually coming (or might), not those who declined.
   const active = e.invitees.filter((i) => i.status !== "declined").map((i) => i.personId);
   const suggestions = React.useMemo(
-    () =>
-      suggestInvitees(people, adj, active, today, 8, cadence, inviteeIds),
+    () => suggestInvitees(people, adj, active, today, 8, cadence, inviteeIds),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [people, adj, e.invitees, today, cadence],
   );
-  const found = searchPeople(people.filter((p) => !inviteeIds.includes(p.id)), search, 6);
+  const found = searchPeople(
+    people.filter((p) => !inviteeIds.includes(p.id)),
+    search,
+    6,
+  );
 
   const inviteText = (p: PersonSummary) => {
     const when = e.date
@@ -139,7 +154,9 @@ function EventDetail({
       <div className="space-y-2">
         <Input
           defaultValue={e.title}
-          onBlur={(ev) => ev.target.value.trim() && ev.target.value !== e.title && updateEventAction(e.id, { title: ev.target.value })}
+          onBlur={(ev) =>
+            ev.target.value.trim() && ev.target.value !== e.title && updateEventAction(e.id, { title: ev.target.value })
+          }
           className="border-transparent bg-transparent px-1 text-lg font-semibold hover:border-border"
         />
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -147,10 +164,18 @@ function EventDetail({
             type="date"
             defaultValue={e.date ?? ""}
             disabled={done}
-            onBlur={(ev) => ev.target.value !== (e.date ?? "") && updateEventAction(e.id, { date: ev.target.value || null, status: ev.target.value ? "planned" : "idea" })}
+            onBlur={(ev) =>
+              ev.target.value !== (e.date ?? "") &&
+              updateEventAction(e.id, { date: ev.target.value || null, status: ev.target.value ? "planned" : "idea" })
+            }
             className="w-44 py-1"
           />
-          <span className={cn("rounded px-2 py-0.5 text-xs", done ? "bg-emerald-400/15 text-emerald-400" : "bg-surface-2 text-muted")}>
+          <span
+            className={cn(
+              "rounded px-2 py-0.5 text-xs",
+              done ? "bg-emerald-400/15 text-emerald-400" : "bg-surface-2 text-muted",
+            )}
+          >
             {e.status}
           </span>
           <div className="ml-auto flex gap-2">
@@ -159,7 +184,12 @@ function EventDetail({
                 size="sm"
                 onClick={async () => {
                   const going = e.invitees.filter((i) => i.status === "going").length;
-                  if (!confirm(`Mark “${e.title}” done and log it as an event with ${going} ${going === 1 ? "person" : "people"}?`)) return;
+                  if (
+                    !confirm(
+                      `Mark “${e.title}” done and log it as an event with ${going} ${going === 1 ? "person" : "people"}?`,
+                    )
+                  )
+                    return;
                   const n = await completeEventAction(e.id, todayIso());
                   setNotice(`Logged for ${n} ${n === 1 ? "person" : "people"}.`);
                 }}
@@ -185,12 +215,16 @@ function EventDetail({
           defaultValue={e.note ?? ""}
           placeholder="Notes: place, budget, ideas…"
           rows={2}
-          onBlur={(ev) => ev.target.value !== (e.note ?? "") && updateEventAction(e.id, { note: ev.target.value || null })}
+          onBlur={(ev) =>
+            ev.target.value !== (e.note ?? "") && updateEventAction(e.id, { note: ev.target.value || null })
+          }
         />
       </div>
 
       <Card title="Guest list" count={e.invitees.length}>
-        {e.invitees.length === 0 && <p className="px-2 py-1 text-sm text-muted">Nobody yet. Add from the suggestions below or search.</p>}
+        {e.invitees.length === 0 && (
+          <p className="px-2 py-1 text-sm text-muted">Nobody yet. Add from the suggestions below or search.</p>
+        )}
         {GROUP_ORDER.map((status) => {
           const group = e.invitees.filter((i) => i.status === status);
           if (!group.length) return null;
@@ -203,12 +237,16 @@ function EventDetail({
                 const p = peopleById.get(i.personId);
                 if (!p) return null;
                 return (
-                  <div key={i.personId} className="group flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface-2">
+                  <div
+                    key={i.personId}
+                    className="group flex items-center gap-2 rounded-md px-2 py-1 hover:bg-surface-2"
+                  >
                     <span className="min-w-0 flex-1 truncate text-sm">{p.displayName}</span>
                     {!done && <PingButton person={p} text={inviteText(p)} label="Invite" />}
                     {!done &&
                       INVITEE_STATUSES.map((s) => (
                         <button
+                          type="button"
                           key={s}
                           onClick={() => setInviteeAction(e.id, [p.id], s)}
                           className={cn(
@@ -220,7 +258,12 @@ function EventDetail({
                         </button>
                       ))}
                     {!done && (
-                      <button onClick={() => removeInviteeAction(e.id, p.id)} className="text-muted opacity-0 hover:text-red-400 group-hover:opacity-100" aria-label="Remove">
+                      <button
+                        type="button"
+                        onClick={() => removeInviteeAction(e.id, p.id)}
+                        className="text-muted opacity-0 hover:text-red-400 group-hover:opacity-100"
+                        aria-label="Remove"
+                      >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     )}
@@ -232,9 +275,15 @@ function EventDetail({
         })}
         {!done && (
           <div className="px-2 pt-1">
-            <Input value={search} onChange={(ev) => setSearch(ev.target.value)} placeholder="Add someone…" className="py-1" />
+            <Input
+              value={search}
+              onChange={(ev) => setSearch(ev.target.value)}
+              placeholder="Add someone…"
+              className="py-1"
+            />
             {found.map((p) => (
               <button
+                type="button"
                 key={p.id}
                 onClick={() => {
                   setInviteeAction(e.id, [p.id], "suggested");
@@ -256,7 +305,14 @@ function EventDetail({
           action={
             suggestions.length > 0 && (
               <button
-                onClick={() => setInviteeAction(e.id, suggestions.map((s) => s.id), "suggested")}
+                type="button"
+                onClick={() =>
+                  setInviteeAction(
+                    e.id,
+                    suggestions.map((s) => s.id),
+                    "suggested",
+                  )
+                }
                 className="text-xs text-accent hover:underline"
               >
                 Shortlist all
@@ -264,8 +320,12 @@ function EventDetail({
             )
           }
         >
-          <p className="mb-1 px-2 text-xs text-muted">A mix of circles, people who know your guests, and people you're overdue to see.</p>
-          {suggestions.length === 0 && <p className="px-2 py-1 text-sm text-muted">Triage people into tiers to get suggestions.</p>}
+          <p className="mb-1 px-2 text-xs text-muted">
+            A mix of circles, people who know your guests, and people you're overdue to see.
+          </p>
+          {suggestions.length === 0 && (
+            <p className="px-2 py-1 text-sm text-muted">Triage people into tiers to get suggestions.</p>
+          )}
           {integrations.claude && <ClaudeIdeas eventId={e.id} />}
           {suggestions.map((s) => {
             const p = peopleById.get(s.id);
@@ -314,7 +374,9 @@ function ClaudeIdeas({ eventId }: { eventId: number }) {
         >
           <Sparkles className="h-3.5 w-3.5" /> {busy ? "Thinking…" : ideas ? "Ask Claude again" : "Ask Claude"}
         </Button>
-        <span className="text-xs text-muted">Sends the activity and anonymous profiles (tier, circles, interests), never names.</span>
+        <span className="text-xs text-muted">
+          Sends the activity and anonymous profiles (tier, circles, interests), never names.
+        </span>
       </div>
       {error && <p className="mt-1 text-sm text-red-400">{error}</p>}
       {ideas?.length === 0 && <p className="mt-1 text-sm text-muted">No ideas this time.</p>}

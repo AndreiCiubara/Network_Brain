@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_CADENCE } from "@/core/scoring";
 import { openDb } from "@/server/db";
 import { createPerson, listPeople, logInteraction } from "@/server/repositories/people";
 import { completeReview, listReviews } from "@/server/repositories/review";
-import { DEFAULT_CADENCE } from "@/core/scoring";
 import { getCadence, setCadence } from "@/server/repositories/settings";
 
 const today = new Date(2026, 9, 26);

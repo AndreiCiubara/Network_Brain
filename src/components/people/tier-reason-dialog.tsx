@@ -1,11 +1,11 @@
 "use client";
 
 import * as React from "react";
-import type { Tier } from "@/core/constants";
-import { tierLabel } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { Tier } from "@/core/constants";
+import { tierLabel } from "@/lib/utils";
 
 export interface TierChangeRequest {
   personId: number;
@@ -43,7 +43,12 @@ export function TierReasonDialog({
             <DialogDescription className="text-sm text-muted">
               Optional reason, saved to the tier history. <kbd>Enter</kbd> to confirm, <kbd>Esc</kbd> to cancel.
             </DialogDescription>
-            <Input autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. trip to Rome together" />
+            <Input
+              autoFocus
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="e.g. trip to Rome together"
+            />
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={onCancel}>
                 Cancel

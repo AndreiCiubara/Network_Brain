@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarPlus, ExternalLink } from "lucide-react";
 import * as React from "react";
 import {
   addCircleAction,
@@ -13,20 +14,19 @@ import {
   updateHandleAction,
   updatePersonAction,
 } from "@/app/actions";
-import { CalendarPlus, ExternalLink } from "lucide-react";
-import { GENDERS, HANDLE_KINDS, TIERS, type HandleKind, type Tier } from "@/core/constants";
-import { handleUrl } from "@/core/handles";
-import type { PersonDetail } from "@/server/repositories/people";
-import { cn, formatLastContact, isTyping, tierLabel, todayIso } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
 import { CheckInDialog } from "@/components/interactions/checkin-dialog";
-import { KnowsEditor } from "@/components/people/knows-editor";
 import { PingButton } from "@/components/interactions/ping-button";
 import { ScheduleDialog } from "@/components/interactions/schedule-dialog";
+import { KnowsEditor } from "@/components/people/knows-editor";
 import { PersonTimeline } from "@/components/people/person-timeline";
+import { useApp } from "@/components/shell/app-provider";
 import { CircleBadge, StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea, inputClass } from "@/components/ui/input";
+import { Input, inputClass, Select, Textarea } from "@/components/ui/input";
+import { GENDERS, HANDLE_KINDS, type HandleKind, TIERS, type Tier } from "@/core/constants";
+import { handleUrl } from "@/core/handles";
+import { cn, formatLastContact, isTyping, tierLabel, todayIso } from "@/lib/utils";
+import type { PersonDetail } from "@/server/repositories/people";
 
 type Patch = Parameters<typeof updatePersonAction>[1];
 
@@ -111,6 +111,7 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
         <div className="flex gap-1">
           {[...TIERS, null].map((t) => (
             <button
+              type="button"
               key={String(t)}
               onClick={() => requestTierChange(p.id, t as Tier | null)}
               className={cn(
@@ -171,6 +172,7 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
           <div className="flex gap-1">
             {[...GENDERS, null].map((g) => (
               <button
+                type="button"
                 key={String(g)}
                 onClick={() => save({ gender: g })}
                 className={cn(
@@ -227,7 +229,12 @@ function PanelBody({ detail, onClose }: { detail: PersonDetail; onClose: () => v
       </Section>
 
       <Section title="Notes">
-        <EditableText multiline value={p.description} onSave={(v) => save({ description: v })} placeholder="Markdown…" />
+        <EditableText
+          multiline
+          value={p.description}
+          onSave={(v) => save({ description: v })}
+          placeholder="Markdown…"
+        />
       </Section>
 
       <Section title="Contact">
@@ -281,13 +288,18 @@ function Handles({ detail }: { detail: PersonDetail }) {
           <EditableText value={h.value} onSave={(v) => v && updateHandleAction(h.id, { value: v })} />
           <HandleLink kind={h.kind} value={h.value} />
           <button
+            type="button"
             title={h.isPrimary ? "Primary" : "Make primary"}
             onClick={() => setPrimaryHandleAction(h.id)}
             className={cn("text-sm", h.isPrimary ? "text-amber-400" : "text-muted hover:text-amber-400")}
           >
             ★
           </button>
-          <button onClick={() => deleteHandleAction(h.id)} className="text-sm text-muted hover:text-red-400">
+          <button
+            type="button"
+            onClick={() => deleteHandleAction(h.id)}
+            className="text-sm text-muted hover:text-red-400"
+          >
             ✕
           </button>
         </div>
@@ -338,6 +350,7 @@ export function AddCircleInput({
       }}
     >
       <input
+        // biome-ignore lint/a11y/noAutofocus: opt-in prop, set only when the field was opened by a click
         autoFocus={autoFocus}
         list={listId}
         value={value}

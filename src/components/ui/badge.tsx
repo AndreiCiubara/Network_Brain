@@ -1,4 +1,3 @@
-import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function CircleBadge({
@@ -34,7 +33,5 @@ const STATUS_STYLES = {
 } as const;
 
 export function StatusBadge({ status }: { status: keyof typeof STATUS_STYLES }) {
-  return (
-    <span className={cn("rounded px-1.5 py-0.5 text-xs", STATUS_STYLES[status])}>{status.replace("_", " ")}</span>
-  );
+  return <span className={cn("rounded px-1.5 py-0.5 text-xs", STATUS_STYLES[status])}>{status.replace("_", " ")}</span>;
 }

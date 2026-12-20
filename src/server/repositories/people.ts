@@ -1,26 +1,27 @@
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { type Cadence, lastContact, type Status, status, strengthScore } from "@/core/scoring";
 import type { DB } from "@/server/db";
 import {
-  circle,
-  contactHandle,
-  interaction,
-  interactionParticipant,
-  person,
-  personCircle,
-  tierChangeLog,
   type Circle,
   type ContactHandle,
+  circle,
+  contactHandle,
   type HandleKind,
   type InteractionKind,
   type InteractionSource,
+  interaction,
+  interactionParticipant,
   type Person,
+  person,
+  personCircle,
   type Tier,
+  tierChangeLog,
 } from "@/server/db/schema";
-import { lastContact, status, strengthScore, type Cadence, type Status } from "@/core/scoring";
-import { relationshipsFor, type PersonRelationship } from "@/server/repositories/relationships";
+import { type PersonRelationship, relationshipsFor } from "@/server/repositories/relationships";
 import { getCadence } from "@/server/repositories/settings";
 
 export { CIRCLE_PALETTE, NO_CIRCLE_COLOR } from "@/core/constants";
+
 import { CIRCLE_PALETTE } from "@/core/constants";
 
 export interface CircleRef {
@@ -78,11 +79,7 @@ export function listCircles(db: DB): Circle[] {
 export function ensureCircle(db: DB, rawName: string): Circle {
   const name = rawName.trim();
   if (!name) throw new Error("Circle name is required");
-  const existing = db
-    .select()
-    .from(circle)
-    .where(sql`lower(${circle.name}) = lower(${name})`)
-    .get();
+  const existing = db.select().from(circle).where(sql`lower(${circle.name}) = lower(${name})`).get();
   if (existing) return existing;
   const count = db.select({ n: sql<number>`count(*)` }).from(circle).get()!.n;
   return db
@@ -106,7 +103,8 @@ export function removePersonFromCircle(db: DB, personId: number, circleId: numbe
 
 export function bulkEditCircle(db: DB, personIds: number[], circleName: string, op: "add" | "remove") {
   db.transaction((tx) => {
-    const c = op === "add" ? ensureCircle(tx as unknown as DB, circleName) : findCircle(tx as unknown as DB, circleName);
+    const c =
+      op === "add" ? ensureCircle(tx as unknown as DB, circleName) : findCircle(tx as unknown as DB, circleName);
     if (!c) return;
     for (const id of personIds) {
       if (op === "add") tx.insert(personCircle).values({ personId: id, circleId: c.id }).onConflictDoNothing().run();
@@ -150,7 +148,8 @@ function bestHandles(db: DB): Map<number, { wa: string | null; email: string | n
   for (const h of rows) {
     const cur = out.get(h.personId) ?? { wa: null, email: null, rank: 99, emailPrimary: false };
     if (h.kind === "email") {
-      if (!cur.email || (h.isPrimary && !cur.emailPrimary)) Object.assign(cur, { email: h.value, emailPrimary: h.isPrimary });
+      if (!cur.email || (h.isPrimary && !cur.emailPrimary))
+        Object.assign(cur, { email: h.value, emailPrimary: h.isPrimary });
     } else if (waRank(h) < cur.rank) {
       Object.assign(cur, { wa: h.value, rank: waRank(h) });
     }
@@ -236,7 +235,10 @@ export function getPersonDetail(
         .innerJoin(person, eq(person.id, interactionParticipant.personId))
         .where(
           and(
-            inArray(interactionParticipant.interactionId, ints.map((i) => i.id)),
+            inArray(
+              interactionParticipant.interactionId,
+              ints.map((i) => i.id),
+            ),
             sql`${interactionParticipant.personId} <> ${id}`,
           ),
         )
@@ -273,7 +275,8 @@ export function getPersonDetail(
 export function createPerson(db: DB, displayName: string, tier: Tier | null = null): Person {
   return db.transaction((tx) => {
     const p = tx.insert(person).values({ displayName: displayName.trim(), tier }).returning().get();
-    if (tier != null) tx.insert(tierChangeLog).values({ personId: p.id, fromTier: null, toTier: tier, reason: "added" }).run();
+    if (tier != null)
+      tx.insert(tierChangeLog).values({ personId: p.id, fromTier: null, toTier: tier, reason: "added" }).run();
     return p;
   });
 }
@@ -300,7 +303,10 @@ export type PersonPatch = Partial<
 /** Updates plain fields. Tier changes go through `setTier` so they are always logged. */
 export function updatePerson(db: DB, id: number, patch: PersonPatch) {
   if (Object.keys(patch).length === 0) return;
-  db.update(person).set({ ...patch, ...touch() }).where(eq(person.id, id)).run();
+  db.update(person)
+    .set({ ...patch, ...touch() })
+    .where(eq(person.id, id))
+    .run();
 }
 
 /** Sets a tier and logs the change. No-op (returns false) if the tier is unchanged. */
@@ -309,7 +315,10 @@ export function setTier(db: DB, id: number, tier: Tier | null, reason?: string |
     const current = tx.select({ tier: person.tier }).from(person).where(eq(person.id, id)).get();
     if (!current) throw new Error(`Person ${id} not found`);
     if (current.tier === tier) return false;
-    tx.update(person).set({ tier, ...touch() }).where(eq(person.id, id)).run();
+    tx.update(person)
+      .set({ tier, ...touch() })
+      .where(eq(person.id, id))
+      .run();
     tx.insert(tierChangeLog)
       .values({ personId: id, fromTier: current.tier, toTier: tier, reason: reason?.trim() || null })
       .run();
@@ -331,7 +340,10 @@ export function undoLastTierChange(db: DB, id: number) {
       .limit(1)
       .get();
     if (!last) return;
-    tx.update(person).set({ tier: last.fromTier, ...touch() }).where(eq(person.id, id)).run();
+    tx.update(person)
+      .set({ tier: last.fromTier, ...touch() })
+      .where(eq(person.id, id))
+      .run();
     tx.delete(tierChangeLog).where(eq(tierChangeLog.id, last.id)).run();
   });
 }

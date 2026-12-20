@@ -3,16 +3,16 @@
 import Link from "next/link";
 import * as React from "react";
 import { completeReviewAction, logInteractionAction, updatePersonAction } from "@/app/actions";
-import type { Tier } from "@/core/constants";
-import type { WeeklyReview as Review } from "@/server/db/schema";
-import { isoWeek, pingPriority, pingSuggestions, promotionProgress, reviewStreak } from "@/core/health";
-import type { PersonSummary } from "@/server/repositories/people";
-import { daysBetween } from "@/core/scoring";
-import { cn, formatLastContact, isTyping, searchPeople, tierLabel, todayIso } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
 import { Card, Empty, PersonRow } from "@/components/people/person-row";
+import { useApp } from "@/components/shell/app-provider";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
+import type { Tier } from "@/core/constants";
+import { isoWeek, pingPriority, pingSuggestions, promotionProgress, reviewStreak } from "@/core/health";
+import { daysBetween } from "@/core/scoring";
+import { cn, formatLastContact, isTyping, searchPeople, tierLabel, todayIso } from "@/lib/utils";
+import type { WeeklyReview as Review } from "@/server/db/schema";
+import type { PersonSummary } from "@/server/repositories/people";
 
 const STEPS = ["At risk", "Pick 3 pings", "Pick a 1:1", "Promotion candidates", "Done"] as const;
 const MAX_PINGS = 3;
@@ -40,7 +40,10 @@ export function WeeklyReview({ reviews }: { reviews: Review[] }) {
 
   const thisWeek = isoWeek(today);
   const doneThisWeek = reviews.find((r) => r.week === thisWeek);
-  const streak = reviewStreak(reviews.map((r) => r.week), today);
+  const streak = reviewStreak(
+    reviews.map((r) => r.week),
+    today,
+  );
 
   const next = React.useCallback(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), []);
   const back = React.useCallback(() => setStep((s) => Math.max(s - 1, 0)), []);
@@ -88,7 +91,8 @@ export function WeeklyReview({ reviews }: { reviews: Review[] }) {
     <Shell>
       {doneThisWeek && step === 0 && (
         <div className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-sm text-emerald-300">
-          You already reviewed this week ({doneThisWeek.completedAt.slice(0, 10)}). Going again is fine; it just adds another entry.
+          You already reviewed this week ({doneThisWeek.completedAt.slice(0, 10)}). Going again is fine; it just adds
+          another entry.
         </div>
       )}
 
@@ -178,6 +182,7 @@ function Stepper({
       <div className="flex gap-1">
         {STEPS.map((s, i) => (
           <button
+            type="button"
             key={s}
             onClick={() => onJump(i)}
             title={s}
@@ -255,19 +260,45 @@ function PingStep({ selected, onChange }: { selected: number[]; onChange: (ids: 
   const [search, setSearch] = React.useState("");
   const [suggested] = React.useState(() => pingSuggestions(people, today, 10, cadence));
   const toggle = (id: number) =>
-    onChange(selected.includes(id) ? selected.filter((x) => x !== id) : selected.length < MAX_PINGS ? [...selected, id] : selected);
+    onChange(
+      selected.includes(id)
+        ? selected.filter((x) => x !== id)
+        : selected.length < MAX_PINGS
+          ? [...selected, id]
+          : selected,
+    );
 
   const searchResults = useSearch(search, (p) => p.tier != null);
-  const list = search ? searchResults : [...suggested, ...people.filter((p) => selected.includes(p.id) && !suggested.some((s) => s.id === p.id))];
+  const list = search
+    ? searchResults
+    : [...suggested, ...people.filter((p) => selected.includes(p.id) && !suggested.some((s) => s.id === p.id))];
 
   return (
-    <Card title={`Pick ${MAX_PINGS} people to ping`} action={<span className="text-xs text-muted">{selected.length} / {MAX_PINGS}</span>}>
-      <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search anyone else…" className="mb-2" />
+    <Card
+      title={`Pick ${MAX_PINGS} people to ping`}
+      action={
+        <span className="text-xs text-muted">
+          {selected.length} / {MAX_PINGS}
+        </span>
+      }
+    >
+      <Input
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Search anyone else…"
+        className="mb-2"
+      />
       {list.length === 0 ? (
         <Empty>{search ? "No matches." : "Nobody overdue. Search to pick someone anyway."}</Empty>
       ) : (
         list.map((p) => (
-          <SelectRow key={p.id} person={p} checked={selected.includes(p.id)} onToggle={() => toggle(p.id)} disabled={!selected.includes(p.id) && selected.length >= MAX_PINGS} />
+          <SelectRow
+            key={p.id}
+            person={p}
+            checked={selected.includes(p.id)}
+            onToggle={() => toggle(p.id)}
+            disabled={!selected.includes(p.id) && selected.length >= MAX_PINGS}
+          />
         ))
       )}
     </Card>
@@ -289,7 +320,16 @@ function OneOnOneStep({ selected, onChange }: { selected: number | null; onChang
   const list = search ? searchResults : candidates;
 
   return (
-    <Card title="Pick one person for a 1:1 this week" action={selected && <button className="text-xs text-muted hover:text-foreground" onClick={() => onChange(null)}>clear</button>}>
+    <Card
+      title="Pick one person for a 1:1 this week"
+      action={
+        selected && (
+          <button type="button" className="text-xs text-muted hover:text-foreground" onClick={() => onChange(null)}>
+            clear
+          </button>
+        )
+      }
+    >
       <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" className="mb-2" />
       {list.length === 0 ? (
         <Empty>{search ? "No matches." : "Triage some people into tiers 1–2 first."}</Empty>
@@ -328,7 +368,9 @@ function PromotionStep() {
 
   return (
     <Card title="Who are you investing in?">
-      <p className="mb-2 px-2 text-xs text-muted">Tick people you want to move up a tier. Untick anyone who's no longer a priority.</p>
+      <p className="mb-2 px-2 text-xs text-muted">
+        Tick people you want to move up a tier. Untick anyone who's no longer a priority.
+      </p>
       <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search…" className="mb-2" />
       {list.length === 0 ? (
         <Empty>{search ? "No matches." : "No one in tiers 2–4 yet."}</Empty>
@@ -345,7 +387,11 @@ function PromotionStep() {
                 setPending((x) => ({ ...x, [p.id]: next }));
                 updatePersonAction(p.id, { isPromotionCandidate: next });
               }}
-              detail={target ? `${tierLabel(p.tier)} → ${tierLabel(target)} · ${Math.round(progress * 100)}% there` : tierLabel(p.tier)}
+              detail={
+                target
+                  ? `${tierLabel(p.tier)} → ${tierLabel(target)} · ${Math.round(progress * 100)}% there`
+                  : tierLabel(p.tier)
+              }
             />
           );
         })
@@ -370,7 +416,12 @@ function SelectRow({
   detail?: string;
 }) {
   return (
-    <label className={cn("flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2", disabled && "cursor-not-allowed opacity-40")}>
+    <label
+      className={cn(
+        "flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2",
+        disabled && "cursor-not-allowed opacity-40",
+      )}
+    >
       <input type={radio ? "radio" : "checkbox"} checked={checked} onChange={onToggle} disabled={disabled} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm">{person.displayName}</div>

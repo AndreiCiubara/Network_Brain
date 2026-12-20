@@ -69,7 +69,11 @@ describe("applyMatches", () => {
         company: "Acme",
         position: "Analyst",
       },
-      { createName: "Jane Doe", howMet: "LinkedIn", handles: [{ kind: "linkedin", value: "https://linkedin.com/in/jane" }] },
+      {
+        createName: "Jane Doe",
+        howMet: "LinkedIn",
+        handles: [{ kind: "linkedin", value: "https://linkedin.com/in/jane" }],
+      },
       { handles: [] }, // neither id nor name: ignored
     ]);
     expect(r).toEqual({ created: 1, updated: 1, handlesAdded: 2 });

@@ -1,9 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import { ClaudeError, draftCheckIn, parseNote, suggestInviteesWithClaude, type ClaudeClient } from "@/server/integrations/claude";
-import { checkInContext, closeness, pseudonymousCandidates } from "@/server/integrations/claude-context";
-import { openDb } from "@/server/db";
 import { buildAdjacency } from "@/core/graph";
+import { openDb } from "@/server/db";
+import {
+  type ClaudeClient,
+  ClaudeError,
+  draftCheckIn,
+  parseNote,
+  suggestInviteesWithClaude,
+} from "@/server/integrations/claude";
+import { checkInContext, closeness, pseudonymousCandidates } from "@/server/integrations/claude-context";
 import { addHandle, createPerson, getPersonDetail, logInteraction, updatePerson } from "@/server/repositories/people";
 
 /** Fake SDK client: records the request and returns `output` as parsed structured output. */
@@ -62,13 +68,24 @@ describe("draftCheckIn", () => {
       language: "Italiano",
     });
     expect(drafts).toEqual(["a", "b", "c"]);
-    expect(requests[0]).toMatchObject({ model: "claude-opus-5-5", fallbacks: "default", betas: ["server-side-fallback-2026-07-01"] });
+    expect(requests[0]).toMatchObject({
+      model: "claude-opus-5-5",
+      fallbacks: "default",
+      betas: ["server-side-fallback-2026-07-01"],
+    });
     expect(prompt(requests[0])).toContain("40 days ago");
   });
 
   it("turns refusals and API errors into readable errors", async () => {
     await expect(
-      draftCheckIn(fake(null, { stop_reason: "refusal" }).client, { firstName: "A", closeness: "", daysSinceContact: null, recentNotes: [], interests: [], language: "English" }),
+      draftCheckIn(fake(null, { stop_reason: "refusal" }).client, {
+        firstName: "A",
+        closeness: "",
+        daysSinceContact: null,
+        recentNotes: [],
+        interests: [],
+        language: "English",
+      }),
     ).rejects.toThrow(ClaudeError);
     const broken = {
       beta: {
@@ -80,14 +97,27 @@ describe("draftCheckIn", () => {
       },
     } as unknown as ClaudeClient;
     await expect(
-      draftCheckIn(broken, { firstName: "A", closeness: "", daysSinceContact: null, recentNotes: [], interests: [], language: "English" }),
+      draftCheckIn(broken, {
+        firstName: "A",
+        closeness: "",
+        daysSinceContact: null,
+        recentNotes: [],
+        interests: [],
+        language: "English",
+      }),
     ).rejects.toThrow(/Rate limited/);
   });
 });
 
 describe("parseNote", () => {
   it("sends only the note and today's date, and fixes a malformed date", async () => {
-    const { client, requests } = fake({ people: ["Tudor", "Vlad"], kind: "group", date: "yesterday", note: "Coffee", location: null });
+    const { client, requests } = fake({
+      people: ["Tudor", "Vlad"],
+      kind: "group",
+      date: "yesterday",
+      note: "Coffee",
+      location: null,
+    });
     const out = await parseNote(client, "coffee with Tudor and Vlad, Tudor stressed about exams", today);
     expect(out.date).toBe("2026-10-26");
     expect(out.people).toEqual(["Tudor", "Vlad"]);
@@ -99,7 +129,14 @@ describe("parseNote", () => {
 
 describe("invitee suggestions", () => {
   const people = [
-    { id: 1, displayName: "Ana Rossi", tier: 1 as const, lastContact: "2026-10-01", circles: [{ id: 1, name: "Chess" }], interests: ["chess"] },
+    {
+      id: 1,
+      displayName: "Ana Rossi",
+      tier: 1 as const,
+      lastContact: "2026-10-01",
+      circles: [{ id: 1, name: "Chess" }],
+      interests: ["chess"],
+    },
     { id: 2, displayName: "Bo Bianchi", tier: 2 as const, lastContact: null, circles: [], interests: ["hiking"] },
     { id: 3, displayName: "Cy Verdi", tier: null, lastContact: null, circles: [], interests: [] },
   ];
@@ -108,12 +145,28 @@ describe("invitee suggestions", () => {
     const adj = buildAdjacency([1, 2, 3], [{ a: 1, b: 2 }]);
     const { candidates, refToId } = pseudonymousCandidates(people, adj, [2], [2], today);
     expect(candidates).toEqual([
-      { ref: "p1", closeness: "close friend", circles: ["Chess"], interests: ["chess"], daysSinceContact: 25, knowsGuests: 1 },
+      {
+        ref: "p1",
+        closeness: "close friend",
+        circles: ["Chess"],
+        interests: ["chess"],
+        daysSinceContact: 25,
+        knowsGuests: 1,
+      },
     ]);
     expect(refToId.get("p1")).toBe(1);
 
-    const { client, requests } = fake({ suggestions: [{ ref: "p1", reason: "plays chess" }, { ref: "p99", reason: "made up" }] });
-    const out = await suggestInviteesWithClaude(client, { title: "Chess night", date: "2026-11-01", note: null, guestCount: 1 }, candidates);
+    const { client, requests } = fake({
+      suggestions: [
+        { ref: "p1", reason: "plays chess" },
+        { ref: "p99", reason: "made up" },
+      ],
+    });
+    const out = await suggestInviteesWithClaude(
+      client,
+      { title: "Chess night", date: "2026-11-01", note: null, guestCount: 1 },
+      candidates,
+    );
     expect(out).toEqual([{ ref: "p1", reason: "plays chess" }]); // unknown refs dropped
     const sent = prompt(requests[0]);
     for (const name of ["Ana", "Rossi", "Bo", "Bianchi", "Cy"]) expect(sent).not.toContain(name);

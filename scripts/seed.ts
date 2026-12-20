@@ -13,5 +13,7 @@ const { rows, errors } = parsePeopleCsv(fs.readFileSync(file, "utf8"));
 for (const e of errors) console.warn(`  line ${e.line}: ${e.message}`);
 
 const result = importPeople(openDb(), rows);
-console.log(`Imported ${result.created} people (${result.skipped.length} already present, ${errors.length} invalid rows).`);
+console.log(
+  `Imported ${result.created} people (${result.skipped.length} already present, ${errors.length} invalid rows).`,
+);
 if (result.circlesCreated.length) console.log(`Created circles: ${result.circlesCreated.join(", ")}`);

@@ -3,11 +3,11 @@
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown } from "lucide-react";
 import * as React from "react";
-import type { Match } from "@/core/matching/name-match";
-import type { PersonSummary } from "@/server/repositories/people";
-import { cn, searchPeople } from "@/lib/utils";
 import { useApp } from "@/components/shell/app-provider";
 import { Input } from "@/components/ui/input";
+import type { Match } from "@/core/matching/name-match";
+import { cn, searchPeople } from "@/lib/utils";
+import type { PersonSummary } from "@/server/repositories/people";
 
 /** What an outside name (chat sender, LinkedIn connection, contact) maps to. */
 export type PickerValue = { type: "person"; id: number } | { type: "me" } | { type: "create" } | { type: "skip" };
@@ -85,13 +85,23 @@ export function PersonPicker({
             <div>
               <div className="px-2 py-1 text-[11px] uppercase tracking-wider text-muted">Suggested</div>
               {candidates.map((m) => (
-                <Option key={m.person.id} v={{ type: "person", id: m.person.id }} hint={`${Math.round(m.score * 100)}%`}>
+                <Option
+                  key={m.person.id}
+                  v={{ type: "person", id: m.person.id }}
+                  hint={`${Math.round(m.score * 100)}%`}
+                >
                   {m.person.displayName}
                 </Option>
               ))}
             </div>
           )}
-          <Input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search people…" className="py-1" />
+          <Input
+            autoFocus
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search people…"
+            className="py-1"
+          />
           {results.map((p) => (
             <Option key={p.id} v={{ type: "person", id: p.id }}>
               {p.displayName}

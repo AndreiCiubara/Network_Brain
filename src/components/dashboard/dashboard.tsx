@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import * as React from "react";
-import type { WeeklyReview } from "@/server/db/schema";
+import { Card, Empty, PersonRow } from "@/components/people/person-row";
+import { useApp } from "@/components/shell/app-provider";
 import {
   isoWeek,
   pingPriority,
@@ -11,10 +12,9 @@ import {
   reviewStreak,
   upcomingBirthdays,
 } from "@/core/health";
-import type { PersonSummary } from "@/server/repositories/people";
 import { cn, tierLabel } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
-import { Card, Empty, PersonRow } from "@/components/people/person-row";
+import type { WeeklyReview } from "@/server/db/schema";
+import type { PersonSummary } from "@/server/repositories/people";
 
 const LIST_LIMIT = 8;
 
@@ -33,7 +33,10 @@ export function Dashboard({ reviews }: { reviews: WeeklyReview[] }) {
     .map((p) => ({ p, ...promotionProgress(p) }))
     .sort((a, b) => b.progress - a.progress);
 
-  const streak = reviewStreak(reviews.map((r) => r.week), today);
+  const streak = reviewStreak(
+    reviews.map((r) => r.week),
+    today,
+  );
   const thisWeek = isoWeek(today);
   const latest = reviews[0];
   const reviewDone = latest?.week === thisWeek;
@@ -49,7 +52,9 @@ export function Dashboard({ reviews }: { reviews: WeeklyReview[] }) {
             href="/review"
             className={cn(
               "rounded-xl border p-4 transition-colors",
-              reviewDone ? "border-border bg-surface hover:bg-surface-2" : "border-accent/50 bg-accent/10 hover:bg-accent/15",
+              reviewDone
+                ? "border-border bg-surface hover:bg-surface-2"
+                : "border-accent/50 bg-accent/10 hover:bg-accent/15",
             )}
           >
             <div className="text-xs text-muted">Weekly review</div>
@@ -66,10 +71,17 @@ export function Dashboard({ reviews }: { reviews: WeeklyReview[] }) {
             )}
           </Card>
 
-          <Card title="This week's plan" action={latest && <span className="text-xs text-muted">from review {latest.week}</span>}>
+          <Card
+            title="This week's plan"
+            action={latest && <span className="text-xs text-muted">from review {latest.week}</span>}
+          >
             {!latest ? (
               <Empty>
-                Do a <Link href="/review" className="text-accent hover:underline">weekly review</Link> to pick your pings and a 1:1.
+                Do a{" "}
+                <Link href="/review" className="text-accent hover:underline">
+                  weekly review
+                </Link>{" "}
+                to pick your pings and a 1:1.
               </Empty>
             ) : (
               <PlanList review={latest} peopleById={peopleById} />
@@ -111,7 +123,9 @@ export function Dashboard({ reviews }: { reviews: WeeklyReview[] }) {
                 <PersonRow
                   key={p.id}
                   person={p}
-                  detail={target ? `${tierLabel(p.tier)} → ${tierLabel(target)}` : `${tierLabel(p.tier)} · already top tier`}
+                  detail={
+                    target ? `${tierLabel(p.tier)} → ${tierLabel(target)}` : `${tierLabel(p.tier)} · already top tier`
+                  }
                   right={
                     target && (
                       <div className="flex w-24 items-center gap-2" title={`Strength ${Math.round(p.score)}`}>
@@ -121,7 +135,9 @@ export function Dashboard({ reviews }: { reviews: WeeklyReview[] }) {
                             style={{ width: `${progress * 100}%` }}
                           />
                         </div>
-                        <span className="w-8 text-right text-xs tabular-nums text-muted">{Math.round(progress * 100)}%</span>
+                        <span className="w-8 text-right text-xs tabular-nums text-muted">
+                          {Math.round(progress * 100)}%
+                        </span>
                       </div>
                     )
                   }
@@ -168,7 +184,11 @@ function CappedList({ people, empty }: { people: PersonSummary[]; empty: string 
         <PersonRow key={p.id} person={p} />
       ))}
       {people.length > LIST_LIMIT && (
-        <button onClick={() => setAll((a) => !a)} className="px-2 pt-1 text-xs text-accent hover:underline">
+        <button
+          type="button"
+          onClick={() => setAll((a) => !a)}
+          className="px-2 pt-1 text-xs text-accent hover:underline"
+        >
           {all ? "Show less" : `Show all ${people.length}`}
         </button>
       )}

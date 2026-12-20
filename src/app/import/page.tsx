@@ -2,10 +2,14 @@ import { GooglePanel } from "@/components/import/google-panel";
 import { ImportTabs } from "@/components/import/import-tabs";
 import { LinkedInImport } from "@/components/import/linkedin-import";
 import { WhatsAppImport } from "@/components/import/whatsapp-import";
-import { lastCalendarSync, pendingCandidates } from "@/server/integrations/calendar";
 import { getDb } from "@/server/db";
+import { lastCalendarSync, pendingCandidates } from "@/server/integrations/calendar";
 
-export default async function ImportPage({ searchParams }: { searchParams: Promise<{ tab?: string; google?: string }> }) {
+export default async function ImportPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; google?: string }>;
+}) {
   const { tab, google } = await searchParams;
   const db = getDb();
   return (
@@ -17,7 +21,9 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
         {
           id: "google",
           label: "Google",
-          content: <GooglePanel candidates={pendingCandidates(db)} lastSync={lastCalendarSync(db)} message={google ?? null} />,
+          content: (
+            <GooglePanel candidates={pendingCandidates(db)} lastSync={lastCalendarSync(db)} message={google ?? null} />
+          ),
         },
       ]}
     />

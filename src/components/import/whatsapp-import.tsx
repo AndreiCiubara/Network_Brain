@@ -3,13 +3,19 @@
 import { strFromU8, unzipSync } from "fflate";
 import * as React from "react";
 import { importWhatsAppAction } from "@/app/actions";
-import { matchName } from "@/core/matching/name-match";
-import { parseWhatsAppChat, planMessageDays, type DateOrder, type ParsedChat, type SenderMapping } from "@/core/parsers/whatsapp";
-import { cn } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
-import { Card } from "@/components/people/person-row";
-import { Button } from "@/components/ui/button";
 import { PersonPicker, type PickerValue } from "@/components/import/person-picker";
+import { Card } from "@/components/people/person-row";
+import { useApp } from "@/components/shell/app-provider";
+import { Button } from "@/components/ui/button";
+import { matchName } from "@/core/matching/name-match";
+import {
+  type DateOrder,
+  type ParsedChat,
+  parseWhatsAppChat,
+  planMessageDays,
+  type SenderMapping,
+} from "@/core/parsers/whatsapp";
+import { cn } from "@/lib/utils";
 
 const ME_KEY = "network-brain:whatsapp-me";
 const MAX_SENDERS = 60;
@@ -18,7 +24,9 @@ const MAX_SENDERS = 60;
 async function readChatFile(file: File): Promise<string> {
   if (!/\.zip$/i.test(file.name)) return file.text();
   const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), { filter: (f) => /\.txt$/i.test(f.name) });
-  const name = Object.keys(entries).sort((a, b) => Number(!/_chat\.txt$/i.test(a)) - Number(!/_chat\.txt$/i.test(b)))[0];
+  const name = Object.keys(entries).sort(
+    (a, b) => Number(!/_chat\.txt$/i.test(a)) - Number(!/_chat\.txt$/i.test(b)),
+  )[0];
   if (!name) throw new Error("No .txt chat inside this zip.");
   return strFromU8(entries[name]);
 }
@@ -56,7 +64,8 @@ export function WhatsAppImport() {
     for (const s of chat.senders.slice(0, MAX_SENDERS)) {
       const c = candidates[s.name];
       if (me && s.name === me) next[s.name] = { type: "me" };
-      else if (c?.matches[0] && c.matches[0].score >= 0.9 && !c.ambiguous) next[s.name] = { type: "person", id: c.matches[0].person.id };
+      else if (c?.matches[0] && c.matches[0].score >= 0.9 && !c.ambiguous)
+        next[s.name] = { type: "person", id: c.matches[0].person.id };
       else next[s.name] = { type: "skip" };
     }
     const names = Object.keys(next);
@@ -101,7 +110,9 @@ export function WhatsAppImport() {
         if (me) localStorage.setItem(ME_KEY, me);
       } catch {}
       const r = await importWhatsAppAction(plan);
-      setResult(`Logged ${r.created} day${r.created === 1 ? "" : "s"} of contact${r.skipped ? ` · ${r.skipped} already logged` : ""}.`);
+      setResult(
+        `Logged ${r.created} day${r.created === 1 ? "" : "s"} of contact${r.skipped ? ` · ${r.skipped} already logged` : ""}.`,
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -114,9 +125,10 @@ export function WhatsAppImport() {
       <Card title="Import a WhatsApp chat">
         <div className="space-y-2 px-2 text-sm">
           <p className="text-xs text-muted">
-            In WhatsApp: open a chat → ⋮ / contact name → <span className="text-foreground">Export chat → Without media</span>.
-            Choose the .txt (Android) or .zip (iPhone). The file is read in your browser; only dates and sender names are used,
-            and no message text is stored.
+            In WhatsApp: open a chat → ⋮ / contact name →{" "}
+            <span className="text-foreground">Export chat → Without media</span>. Choose the .txt (Android) or .zip
+            (iPhone). The file is read in your browser; only dates and sender names are used, and no message text is
+            stored.
           </p>
           <input
             type="file"
@@ -129,15 +141,26 @@ export function WhatsAppImport() {
       </Card>
 
       {chat && (
-        <Card title={fileName ?? "Chat"} action={<span className="text-xs text-muted">{chat.messageCount} messages · {chat.firstDate} → {chat.lastDate}</span>}>
+        <Card
+          title={fileName ?? "Chat"}
+          action={
+            <span className="text-xs text-muted">
+              {chat.messageCount} messages · {chat.firstDate} → {chat.lastDate}
+            </span>
+          }
+        >
           <div className="space-y-3 px-2">
             <div className="flex items-center gap-2 text-xs text-muted">
               Dates read as
               {(["dmy", "mdy"] as const).map((o) => (
                 <button
+                  type="button"
                   key={o}
                   onClick={() => setOrder(o)}
-                  className={cn("rounded px-2 py-0.5", order === o ? "bg-accent/20 text-accent" : "hover:text-foreground")}
+                  className={cn(
+                    "rounded px-2 py-0.5",
+                    order === o ? "bg-accent/20 text-accent" : "hover:text-foreground",
+                  )}
                 >
                   {o === "dmy" ? "day/month" : "month/day"}
                 </button>
@@ -161,7 +184,9 @@ export function WhatsAppImport() {
                 </div>
               ))}
               {chat.senders.length > MAX_SENDERS && (
-                <p className="py-1.5 text-xs text-muted">+{chat.senders.length - MAX_SENDERS} more senders not shown (ignored).</p>
+                <p className="py-1.5 text-xs text-muted">
+                  +{chat.senders.length - MAX_SENDERS} more senders not shown (ignored).
+                </p>
               )}
             </div>
 

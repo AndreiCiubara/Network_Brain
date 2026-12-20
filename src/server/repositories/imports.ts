@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
-import type { DB } from "@/server/db";
-import { contactHandle, interaction, interactionParticipant, person, type HandleKind } from "@/server/db/schema";
 import type { MessageDay } from "@/core/parsers/whatsapp";
+import type { DB } from "@/server/db";
+import { contactHandle, type HandleKind, interaction, interactionParticipant, person } from "@/server/db/schema";
 
 export interface ImportResult {
   created: number;
@@ -67,7 +67,8 @@ export interface MatchApplication {
 export function handleKey(kind: HandleKind, value: string): string {
   const v = value.trim().toLowerCase();
   if (kind === "phone" || kind === "whatsapp") return `tel:${v.replace(/\D/g, "").replace(/^00/, "")}`;
-  if (kind === "linkedin" || kind === "instagram") return `${kind}:${v.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "")}`;
+  if (kind === "linkedin" || kind === "instagram")
+    return `${kind}:${v.replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "")}`;
   return `${kind}:${v}`;
 }
 
@@ -108,9 +109,17 @@ export function applyMatches(db: DB, items: MatchApplication[]) {
         const hasPrimary = tx
           .select({ id: contactHandle.id })
           .from(contactHandle)
-          .where(and(eq(contactHandle.personId, personId), eq(contactHandle.kind, h.kind), eq(contactHandle.isPrimary, true)))
+          .where(
+            and(
+              eq(contactHandle.personId, personId),
+              eq(contactHandle.kind, h.kind),
+              eq(contactHandle.isPrimary, true),
+            ),
+          )
           .get();
-        tx.insert(contactHandle).values({ personId, kind: h.kind, value: h.value.trim(), isPrimary: !hasPrimary }).run();
+        tx.insert(contactHandle)
+          .values({ personId, kind: h.kind, value: h.value.trim(), isPrimary: !hasPrimary })
+          .run();
         handlesAdded++;
       }
       const patch: { company?: string; position?: string; updatedAt: string } = { updatedAt: new Date().toISOString() };

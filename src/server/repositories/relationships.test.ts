@@ -46,7 +46,12 @@ describe("relationships", () => {
     connect(db, a, [b]);
     expect(connectGroup(db, [a, b, c, d], "classmates")).toBe(5); // 6 pairs, 1 existed
     expect(listRelationships(db)).toHaveLength(6);
-    expect(() => connectGroup(db, Array.from({ length: MAX_GROUP_SIZE + 1 }, (_, i) => i + 1))).toThrow();
+    expect(() =>
+      connectGroup(
+        db,
+        Array.from({ length: MAX_GROUP_SIZE + 1 }, (_, i) => i + 1),
+      ),
+    ).toThrow();
   });
 
   it("updates, deletes and hides edges to archived people", () => {

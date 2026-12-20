@@ -17,11 +17,14 @@ export function ImportTabs({
         <div className="flex gap-1 border-b border-border">
           {tabs.map((t) => (
             <button
+              type="button"
               key={t.id}
               onClick={() => setActive(t.id)}
               className={cn(
                 "-mb-px border-b-2 px-3 py-2 text-sm",
-                active === t.id ? "border-accent text-foreground" : "border-transparent text-muted hover:text-foreground",
+                active === t.id
+                  ? "border-accent text-foreground"
+                  : "border-transparent text-muted hover:text-foreground",
               )}
             >
               {t.label}

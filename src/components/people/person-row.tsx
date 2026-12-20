@@ -1,12 +1,12 @@
 "use client";
 
-import * as React from "react";
+import type * as React from "react";
 import { logInteractionAction } from "@/app/actions";
-import { NO_CIRCLE_COLOR } from "@/core/constants";
-import type { PersonSummary } from "@/server/repositories/people";
-import { cn, formatLastContact, tierLabel, todayIso } from "@/lib/utils";
-import { useApp } from "@/components/shell/app-provider";
 import { PingButton } from "@/components/interactions/ping-button";
+import { useApp } from "@/components/shell/app-provider";
+import { NO_CIRCLE_COLOR } from "@/core/constants";
+import { cn, formatLastContact, tierLabel, todayIso } from "@/lib/utils";
+import type { PersonSummary } from "@/server/repositories/people";
 
 /** Compact clickable person line with one-click "messaged today" and full log actions. */
 export function PersonRow({
@@ -26,7 +26,10 @@ export function PersonRow({
   return (
     <div
       onClick={() => openPerson(p.id)}
-      className={cn("group flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2", className)}
+      className={cn(
+        "group flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2",
+        className,
+      )}
     >
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: p.circles[0]?.color ?? NO_CIRCLE_COLOR }} />
       <div className="min-w-0 flex-1">
@@ -44,6 +47,7 @@ export function PersonRow({
         <div className="hidden shrink-0 gap-1 group-hover:flex" onClick={(e) => e.stopPropagation()}>
           <PingButton person={p} />
           <button
+            type="button"
             title="Log a message today"
             onClick={() => logInteractionAction({ date: todayIso(), kind: "message", personIds: [p.id] })}
             className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-border hover:text-foreground"
@@ -51,6 +55,7 @@ export function PersonRow({
             ✓ Messaged
           </button>
           <button
+            type="button"
             onClick={() => openQuickAdd("log", [p.id])}
             className="rounded px-1.5 py-0.5 text-xs text-muted hover:bg-border hover:text-foreground"
           >

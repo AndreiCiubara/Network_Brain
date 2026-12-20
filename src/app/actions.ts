@@ -1,21 +1,28 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addMinutesLocal } from "@/lib/utils";
 import { z } from "zod";
+import { buildAdjacency } from "@/core/graph";
+import { matchName } from "@/core/matching/name-match";
+import { addMinutesLocal } from "@/lib/utils";
 import { getDb } from "@/server/db";
-import { EVENT_STATUSES, GENDERS, HANDLE_KINDS, INTERACTION_KINDS, INVITEE_STATUSES, RELATIONSHIP_KINDS } from "@/server/db/schema";
+import {
+  EVENT_STATUSES,
+  GENDERS,
+  HANDLE_KINDS,
+  INTERACTION_KINDS,
+  INVITEE_STATUSES,
+  RELATIONSHIP_KINDS,
+} from "@/server/db/schema";
 import * as calendar from "@/server/integrations/calendar";
 import * as claude from "@/server/integrations/claude";
 import { checkInContext, pseudonymousCandidates } from "@/server/integrations/claude-context";
-import * as events from "@/server/repositories/event-plans";
 import * as google from "@/server/integrations/google";
+import * as events from "@/server/repositories/event-plans";
+import { applyMatches, importMessageDays } from "@/server/repositories/imports";
 import * as people from "@/server/repositories/people";
 import * as relationships from "@/server/repositories/relationships";
 import { completeReview } from "@/server/repositories/review";
-import { buildAdjacency } from "@/core/graph";
-import { applyMatches, importMessageDays } from "@/server/repositories/imports";
-import { matchName } from "@/core/matching/name-match";
 import { cadenceSchema, setCadence, setWhatsApp, whatsappSchema } from "@/server/repositories/settings";
 
 const id = z.number().int().positive();
@@ -92,7 +99,12 @@ export async function removeCircleAction(personId: number, circleName: string) {
 }
 
 export async function bulkCircleAction(personIds: number[], circleName: string, op: "add" | "remove") {
-  people.bulkEditCircle(getDb(), z.array(id).min(1).parse(personIds), name.parse(circleName), z.enum(["add", "remove"]).parse(op));
+  people.bulkEditCircle(
+    getDb(),
+    z.array(id).min(1).parse(personIds),
+    name.parse(circleName),
+    z.enum(["add", "remove"]).parse(op),
+  );
   refresh();
 }
 
@@ -102,7 +114,11 @@ export async function addHandleAction(personId: number, kind: string, value: str
 }
 
 export async function updateHandleAction(handleId: number, patch: { kind?: string; value?: string }) {
-  const p = z.object({ kind: z.enum(HANDLE_KINDS), value: name }).partial().strict().parse(patch);
+  const p = z
+    .object({ kind: z.enum(HANDLE_KINDS), value: name })
+    .partial()
+    .strict()
+    .parse(patch);
   people.updateHandle(getDb(), id.parse(handleId), p);
   refresh();
 }
@@ -250,7 +266,12 @@ export async function deleteEventAction(eventId: number) {
 }
 
 export async function setInviteeAction(eventId: number, personIds: number[], status: string) {
-  events.setInvitee(getDb(), id.parse(eventId), z.array(id).min(1).max(200).parse(personIds), z.enum(INVITEE_STATUSES).parse(status));
+  events.setInvitee(
+    getDb(),
+    id.parse(eventId),
+    z.array(id).min(1).max(200).parse(personIds),
+    z.enum(INVITEE_STATUSES).parse(status),
+  );
   refresh();
 }
 
@@ -276,7 +297,12 @@ export async function syncCalendarAction() {
 }
 
 export async function acceptCandidateAction(candidateId: number, kind: string, personIds: number[]) {
-  calendar.acceptCandidate(getDb(), id.parse(candidateId), z.enum(INTERACTION_KINDS).parse(kind), z.array(id).min(1).parse(personIds));
+  calendar.acceptCandidate(
+    getDb(),
+    id.parse(candidateId),
+    z.enum(INTERACTION_KINDS).parse(kind),
+    z.array(id).min(1).parse(personIds),
+  );
   refresh();
 }
 
@@ -292,17 +318,19 @@ export async function disconnectGoogleAction() {
 
 /** Google contacts as import rows (names, phones, emails) for the match-review screen. */
 export async function googleContactsAction() {
-  return asResult(async () => (await google.listContacts(getDb()))
-    .map((c) => ({
-      key: c.resourceName,
-      name: c.names?.[0]?.displayName?.trim() ?? "",
-      detail: [c.phoneNumbers?.[0]?.value, c.emailAddresses?.[0]?.value].filter(Boolean).join(" · ") || null,
-      handles: [
-        ...(c.phoneNumbers ?? []).filter((p) => p.value).map((p) => ({ kind: "phone" as const, value: p.value! })),
-        ...(c.emailAddresses ?? []).filter((e) => e.value).map((e) => ({ kind: "email" as const, value: e.value! })),
-      ],
-    }))
-    .filter((r) => r.name && r.handles.length));
+  return asResult(async () =>
+    (await google.listContacts(getDb()))
+      .map((c) => ({
+        key: c.resourceName,
+        name: c.names?.[0]?.displayName?.trim() ?? "",
+        detail: [c.phoneNumbers?.[0]?.value, c.emailAddresses?.[0]?.value].filter(Boolean).join(" · ") || null,
+        handles: [
+          ...(c.phoneNumbers ?? []).filter((p) => p.value).map((p) => ({ kind: "phone" as const, value: p.value! })),
+          ...(c.emailAddresses ?? []).filter((e) => e.value).map((e) => ({ kind: "email" as const, value: e.value! })),
+        ],
+      }))
+      .filter((r) => r.name && r.handles.length),
+  );
 }
 
 const scheduleSchema = z.object({
@@ -323,7 +351,8 @@ async function scheduleOneOnOne(input: z.input<typeof scheduleSchema>) {
   const db = getDb();
   const p = people.getPersonDetail(db, personId);
   if (!p) throw new Error("Person not found");
-  const email = p.handles.find((h) => h.kind === "email" && h.isPrimary)?.value ?? p.handles.find((h) => h.kind === "email")?.value;
+  const email =
+    p.handles.find((h) => h.kind === "email" && h.isPrimary)?.value ?? p.handles.find((h) => h.kind === "email")?.value;
   // Both times are wall-clock in `timeZone`; Google applies the zone.
   return google.createCalendarEvent(db, {
     summary: `1:1 with ${p.person.displayName}`,
@@ -390,7 +419,13 @@ export async function claudeInviteesAction(eventId: number) {
       relationships.listRelationships(db).map((r) => ({ a: r.personAId, b: r.personBId, strength: r.strength })),
     );
     const guests = event.invitees.filter((i) => i.status !== "declined").map((i) => i.personId);
-    const { candidates, refToId } = pseudonymousCandidates(everyone, adj, guests, event.invitees.map((i) => i.personId), new Date());
+    const { candidates, refToId } = pseudonymousCandidates(
+      everyone,
+      adj,
+      guests,
+      event.invitees.map((i) => i.personId),
+      new Date(),
+    );
     if (!candidates.length) return [];
     const picks = await claude.suggestInviteesWithClaude(
       requireClaude(),

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   circleDiversity,
   circleShare,
+  type InteractionRecord,
   interactionsPerWeek,
   lastMonths,
   lastQuarters,
@@ -10,7 +11,6 @@ import {
   promotionsAndDemotions,
   quarterOf,
   tierCountsOverTime,
-  type InteractionRecord,
 } from "@/core/metrics";
 
 const today = new Date(2026, 9, 26); // Mon 2026-10-26
@@ -119,7 +119,11 @@ describe("circle diversity", () => {
   });
 
   it("shares time per circle since a date, including people with no circle", () => {
-    const out = circleShare([...ints, { id: 6, date: "2026-10-22", kind: "message", personIds: [99] }], circle, "2026-10-01");
+    const out = circleShare(
+      [...ints, { id: 6, date: "2026-10-22", kind: "message", personIds: [99] }],
+      circle,
+      "2026-10-01",
+    );
     expect(out.map((r) => [r.circle, r.count])).toEqual([
       ["BEMACS", 4],
       ["Chess", 2],

@@ -50,7 +50,7 @@ export function strengthScore(
   for (const i of interactions) {
     // Future-dated interactions count at full value rather than growing.
     const age = Math.max(0, daysBetween(i.date, today));
-    total += INTERACTION_POINTS[i.kind] * Math.pow(0.5, age / halfLife);
+    total += INTERACTION_POINTS[i.kind] * 0.5 ** (age / halfLife);
   }
   return Math.min(100, total);
 }
