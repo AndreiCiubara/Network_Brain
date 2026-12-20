@@ -2,7 +2,7 @@ import { defineConfig } from "drizzle-kit";
 
 export default defineConfig({
   dialect: "sqlite",
-  schema: "./lib/db/schema.ts",
+  schema: "./src/server/db/schema.ts",
   out: "./drizzle",
   dbCredentials: { url: "./data/network.db" },
 });

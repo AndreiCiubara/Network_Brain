@@ -10,7 +10,7 @@ Owner: Andrei (Milan, Bocconi BEMACS). Built incrementally with Claude Code. Fol
 
 - **Local-first and private.** This holds personal data about ~150 real people. Everything runs on localhost. The SQLite DB and any imports live in `/data`, which is **gitignored**. Never commit real data, never send it to third-party services except the APIs explicitly listed in later phases.
 - **Single user, no auth** in phases 1–3 (localhost only). Add simple auth only if it's ever deployed.
-- **Interactions are the source of truth.** "Last contact", strength score, decay and metrics are all *computed* from the interactions log, not stored by hand.
+- **Interactions are the source of truth.** "Last contact", strength score, decay and metrics are all _computed_ from the interactions log, not stored by hand.
 - **Fast editing beats completeness.** Every field optional except name. Adding a person or logging an interaction must take < 10 seconds.
 - **Notes hygiene.** Write notes you wouldn't be embarrassed by if they leaked.
 
@@ -79,20 +79,23 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
 
 ---
 
-## Core computations (put in `/lib/scoring.ts`, unit-tested)
+## Core computations (in `src/core/scoring.ts`, unit-tested)
 
 **Cadence target per tier** (days, configurable in settings):
+
 - Tier 1: 14
 - Tier 2: 30
 - Tier 3: 90
-- Tier 4: 60 (I want to *build* these)
+- Tier 4: 60 (I want to _build_ these)
 
 **Strength score** (0–100):
+
 - Each interaction adds points by kind: one_on_one 25, call 15, event 12, group 10, message 4, other 5.
 - Points decay exponentially with half-life = the tier's cadence target.
 - Score = min(100, sum of decayed points).
 
 **Status:**
+
 - `overdue` if days since last interaction > cadence target
 - `at_risk` if > 2× cadence target (or never contacted and tier ≤ 2)
 - `healthy` otherwise
@@ -104,6 +107,7 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
 ## Phases
 
 ### Phase 1 — MVP: import, triage, brain view
+
 - Drizzle schema + migrations for all tables above.
 - `db:seed` imports `seed/people.csv` (columns: `display_name,original_label,circles,tier,gender,notes`). `circles` is `;`-separated; create circles on the fly.
 - **Triage page** (`/triage`): one card at a time for untriaged people. Keyboard: `1–4` set tier, `G` cycle gender, `C` add circle, `S` skip, `Z` undo. Progress bar. Goal: triage 150 people in ~15 min.
@@ -115,6 +119,7 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
 **Acceptance:** seed imports cleanly; I can triage everyone; radial view renders all people by tier; edits persist.
 
 ### Phase 2 — Interactions and health
+
 - Log interaction from anywhere (multi-select participants, kind, date defaults to today, note).
 - Person timeline in side panel.
 - Scoring as specified, with tests.
@@ -124,12 +129,14 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
 **Acceptance:** logging an interaction updates score, opacity and status everywhere instantly.
 
 ### Phase 3 — Graph of relationships
+
 - Add/edit edges between people (from side panel: "knows…" multi-select).
 - **Cluster view** (`/graph`): force-directed graph of people + edges, colored by circle.
 - **Bridge detection:** compute betweenness centrality; highlight people who connect separate clusters.
 - **Intro suggestions:** people who share interests/circles but have no edge → "X and Y should meet".
 
 ### Phase 4 — Integrations and Claude
+
 - **WhatsApp:** "Ping" button opens `https://wa.me/<number>?text=<prefilled>`. Importer for exported chat `.txt` files: parse message dates per chat → create `message` interactions (aggregate per day, no message content stored).
 - **LinkedIn:** import the official data-export `Connections.csv`, fuzzy-match to existing people, let me confirm matches, fill LinkedIn handle / company / position.
 - **Instagram:** profile deep links only (no API for personal DMs).
@@ -142,6 +149,7 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
 - **Event planner** (`/events`): create activity → suggested invitees (mix of circles, existing edges, overdue people) → track invites.
 
 ### Phase 5 — Growth metrics
+
 - **Metrics** (`/metrics`): count per tier over time (from `tier_change_log`), promotions vs demotions per quarter, new people per month, interactions per week, circle diversity.
 
 ---
@@ -149,7 +157,9 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
 ## Conventions
 
 - Server actions or route handlers for mutations; validate with Zod.
-- Keep business logic in `/lib`, UI in `/components`, pages thin.
+- Layers (enforced by `src/architecture.test.ts`): pure domain logic in `src/core` (no I/O, no framework), database and integrations in `src/server`, UI in `src/components` grouped by feature, routes in `src/app` kept thin. Client components may import server modules for types only.
+- Graph algorithms live in `src/core/graph` and are cross-checked against brute force; run `npm run bench` after changing them.
+- `npm run check` (typecheck, Biome, tests) must pass before committing.
 - Unit tests for scoring, CSV import, WhatsApp parser, LinkedIn matcher.
 - Dark mode by default; keyboard shortcuts everywhere it makes sense.
 - Before adding any new external API or dependency that sends data off the machine, ask me first.
