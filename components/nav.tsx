@@ -12,7 +12,6 @@ const LINKS = [
   { href: "/review", label: "Review" },
   { href: "/events", label: "Events" },
   { href: "/metrics", label: "Metrics" },
-  { href: "/wifey", label: "Find wifey" },
   { href: "/triage", label: "Triage" },
   { href: "/people", label: "People" },
   { href: "/import", label: "Import" },

@@ -232,9 +232,11 @@ export const calendarCandidate = sqliteTable(
 
 export type CalendarCandidate = typeof calendarCandidate.$inferSelect;
 
-// ---------- Phase 5: "Find wifey" — my inputs, never a ranking of people ----------
+// ---------- Retired Phase 5 tables ----------
+// No longer used by the app. Kept so existing local databases and the 0004 migration
+// snapshot stay in sync (removing them here would make the next `db:generate` drop them).
 
-/** A conversation I started with someone new (a manual +1 for the exposure tracker). */
+/** A conversation started with someone new. */
 export const conversationLog = sqliteTable(
   "conversation_log",
   {
@@ -245,7 +247,7 @@ export const conversationLog = sqliteTable(
   (t) => [index("conversation_log_date_idx").on(t.date)],
 );
 
-/** Mixed-group activities and associations to try. */
+/** Activities to try, with a status. */
 export const opportunity = sqliteTable("opportunity", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),
@@ -255,7 +257,7 @@ export const opportunity = sqliteTable("opportunity", {
   updatedAt: text("updated_at").notNull().$defaultFn(now),
 });
 
-/** What settings went well and why. rating: 1 = meh, 2 = fine, 3 = great. */
+/** Notes on which settings went well. rating: 1 = meh, 2 = fine, 3 = great. */
 export const reflection = sqliteTable("reflection", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   date: text("date").notNull(),

@@ -23,7 +23,7 @@ Everything lives in a local SQLite file, and nothing leaves your machine unless 
 
 ## Stack
 
-Next.js 15 · React 19 · TypeScript · SQLite (better-sqlite3 + Drizzle ORM) · Tailwind · Radix UI · Recharts · Anthropic SDK · Vitest (19 test suites covering scoring, graph algorithms, imports and metrics)
+Next.js 15 · React 19 · TypeScript · SQLite (better-sqlite3 + Drizzle ORM) · Tailwind · Radix UI · Recharts · Anthropic SDK · Vitest (17 test suites covering scoring, graph algorithms, imports and metrics)
 
 ## Run it
 

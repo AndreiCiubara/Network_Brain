@@ -141,15 +141,8 @@ Every tier change writes to `tier_change_log`. This powers the "growth over time
   - Suggest people for an event plan.
 - **Event planner** (`/events`): create activity → suggested invitees (mix of circles, existing edges, overdue people) → track invites.
 
-### Phase 5 — Growth metrics and "Find wifey"
+### Phase 5 — Growth metrics
 - **Metrics** (`/metrics`): count per tier over time (from `tier_change_log`), promotions vs demotions per quarter, new people per month, interactions per week, circle diversity.
-- **Find wifey** (`/wifey`) — focused on *my inputs*, not on rating women:
-  - Gender mix per circle, with highlights for circles I should invest more time in.
-  - **Connectors:** people with large, varied circles (high degree / betweenness, many circles) → invite them out more.
-  - **Exposure tracker:** events attended, new people met, conversations started per week/month, with targets I set.
-  - **Opportunities list:** mixed-group activities/associations to try, with status (idea / tried / keep doing / drop).
-  - **Reflection log:** what settings went well and why.
-  - Do NOT build per-person ranking/scoring of women or a "targets" list. People I meet go into the main network like anyone else.
 
 ---
 
