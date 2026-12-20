@@ -35,7 +35,7 @@ const fmt = (ms: number) =>
   ms < 1 ? `${(ms * 1000).toFixed(0)} µs` : ms < 1000 ? `${ms.toFixed(1)} ms` : `${(ms / 1000).toFixed(2)} s`;
 
 const cases: [string, Graph][] = [
-  ["150 nodes (a real personal network)", graph(6, 25, 0.3, 0.01)],
+  ["150 nodes (personal-network size)", graph(6, 25, 0.3, 0.01)],
   ["1 000 nodes", graph(10, 100, 0.08, 0.002)],
   ["10 000 nodes", graph(40, 250, 0.03, 0.0002)],
 ];

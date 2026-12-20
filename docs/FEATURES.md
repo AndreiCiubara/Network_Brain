@@ -20,7 +20,7 @@
 | `/settings`    | Cadence targets per tier (also the score half-life). Changes recalculate everything immediately.                                                                                                                  |
 | Side panel     | Timeline of interactions and tier changes, with long gaps called out.                                                                                                                                             |
 
-**Formulas** (in `lib/health.ts`, unit-tested):
+**Formulas** (in `src/core/health.ts`, unit-tested):
 
 - Ping priority = (days since contact ÷ cadence) × tier weight (T1 4, T2 3, T3 1, T4 2). Never contacted counts as 2× overdue.
 - Promotion progress = strength ÷ the score needed for the next tier (T1 60, T2 40). Tier 4 aims for T2.
@@ -36,7 +36,7 @@
 | `/graph` → Bridges     | People who connect otherwise separate groups, ranked by betweenness. "only link" = removing them would split a group off.                                                                  |
 | `/graph` → Intros      | "X and Y should meet": unlinked pairs sharing interests or circles, with reasons. Mark them as already knowing each other, or dismiss.                                                     |
 
-**How it's computed** (`lib/graph.ts`, unit-tested): betweenness via Brandes' algorithm; clusters via greedy modularity merging; cut vertices via Tarjan. Intro score = 3 per shared interest + 2/log₂(circle size + 1) per shared circle + 1 per mutual connection, max 3 suggestions per person.
+**How it's computed** (`src/core/graph`, unit-tested and cross-checked against brute force; details in [algorithms.md](algorithms.md)): betweenness via Brandes' algorithm; clusters via Louvain modularity optimisation; cut vertices and bridges via Hopcroft–Tarjan. Intro score = 3 per shared interest + 2/log₂(circle size + 1) per shared circle + 1 per mutual connection, max 3 suggestions per person.
 
 ## Phase 4 features
 
@@ -81,4 +81,4 @@ Charts use Recharts with a palette validated for colour-blind safety and contras
 
 ## Scripts
 
-`npm run dev` · `npm run build` · `npm run test` · `npm run lint` (type-check) · `npm run db:migrate` · `npm run db:seed [file.csv]` · `npm run db:generate` (after editing `lib/db/schema.ts`)
+`npm run dev` · `npm run build` · `npm run check` (typecheck, lint, tests) · `npm run test` · `npm run bench` · `npm run db:migrate` · `npm run db:seed [file.csv]` · `npm run db:generate` (after editing `src/server/db/schema.ts`)
