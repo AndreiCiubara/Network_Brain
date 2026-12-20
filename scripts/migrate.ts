@@ -1,4 +1,4 @@
-import { DEFAULT_DB_PATH, openDb } from "../lib/db";
+import { DEFAULT_DB_PATH, openDb } from "@/server/db";
 
 // openDb applies any pending migrations from /drizzle.
 openDb();

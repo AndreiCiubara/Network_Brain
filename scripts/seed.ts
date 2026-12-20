@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { openDb } from "../lib/db";
-import { importPeople, parsePeopleCsv } from "../lib/csv-import";
+import { openDb } from "@/server/db";
+import { importPeople, parsePeopleCsv } from "@/server/repositories/csv-import";
 
 const file = process.argv[2] ?? path.join(process.cwd(), "seed", "people.csv");
 if (!fs.existsSync(file)) {
